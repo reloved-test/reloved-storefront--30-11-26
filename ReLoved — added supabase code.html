@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReLoved</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            linen: '#FAF8F5',
+            stoneCard: '#FFFFFF',
+            charcoal: '#1F2120',
+            charcoalMuted: '#5C615E',
+            sage: '#687A6F',
+            sageDark: '#526258',
+            sageLight: '#EEF2EF',
+            slateAccent: '#525E6B',
+            hairline: '#E6E2DC'
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['"Instrument Serif"', 'Georgia', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF8F5;
+      color: #1F2120;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    window.supabaseClient = createClient(
+      'https://dyqwyadmtumokicupxac.supabase.co',
+      'sb_publishable_lOEMh4STgUsh-x3oVk6nsA_Ns-eRTzI'
+    );
+    window.dispatchEvent(new Event('supabase-ready'));
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // ---------------------------------------------------------
+    // CONSTANTS & MALAYSIAN DATA
+    // ---------------------------------------------------------
+    const STORAGE_KEYS = {
+      ITEMS: 'reloved_my_items_v1',
+      CART: 'reloved_my_cart_v1',
+      ADMIN_AUTH: 'reloved_my_admin_auth_v1'
+    };
+
+    const STORAGE_BUCKET = 'product-images';
+    const ADMIN_PASSWORD = 'reloved2026';
+
+    const CATEGORIES = ['All', 'Sports & Fitness', 'Home & Coffee', 'Gadgets', 'Lifestyle'];
+
+    const CONDITION_GRADES = ['Mint', 'Excellent', 'Good', 'Fair'];
+
+    const MALAYSIAN_STATES = [
+      'Johor',
+      'Kedah',
+      'Kelantan',
+      'Kuala Lumpur',
+      'Labuan',
+      'Melaka',
+      'Negeri Sembilan',
+      'Pahang',
+      'Penang',
+      'Perak',
+      'Perlis',
+      'Putrajaya',
+      'Sabah',
+      'Sarawak',
+      'Selangor',
+      'Terengganu'
+    ];
+
+    const FPX_BANKS = [
+      'Maybank2u',
+      'CIMB Clicks',
+      'Public Bank (PBe)',
+      'RHB Now',
+      'Hong Leong Connect',
+      'AmOnline',
+      'Bank Islam',
+      'OCBC Online',
+      'HSBC Malaysia',
+      'UOB Personal Internet Banking'
+    ];
+
+    const IMAGE_SLOT_LABELS = [
+      'Front View',
+      'Back View',
+      'Side Angle View 1',
+      'Side Angle View 2',
+      'Brand / Serial Tag',
+      'Flaw Close-Up',
+      'More (Photo 7)',
+      'More (Photo 8)',
+      'More (Photo 9)',
+      'More (Photo 10)'
+    ];
+
+    // ---------------------------------------------------------
+    // BESPOKE STUDIO SVG PLACEHOLDER GENERATOR FOR SEEDED ITEMS
+    // ---------------------------------------------------------
+    function makeProductSvg({ bg = '#F3F1EC', accent = '#687A6F', brand, title, viewLabel, shape }) {
+      let illustration = '';
+      if (shape === 'pickleball') {
+        illustration = `
+          <g transform="translate(200,190)">
+            <ellipse cx="0" cy="-25" rx="68" ry="88" fill="#232625" stroke="${accent}" stroke-width="5"/>
+            <ellipse cx="0" cy="-25" rx="56" ry="76" fill="#2D3130"/>
+            <path d="M-34,-62 L34,-62 M-42,-42 L42,-42 M-44,-22 L44,-22 M-40,-2 L40,-2" stroke="#687A6F" stroke-width="2" opacity="0.55"/>
+            <rect x="-13" y="60" width="26" height="78" rx="6" fill="#181A19"/>
+            <path d="M-13,72 L13,80 M-13,88 L13,96 M-13,104 L13,112 M-13,120 L13,128" stroke="#E6E2DC" stroke-width="2" opacity="0.5"/>
+            <rect x="-15" y="132" width="30" height="10" rx="3" fill="${accent}"/>
+            <circle cx="72" cy="70" r="24" fill="#D9E27B" stroke="#C5CE66" stroke-width="2"/>
+            <circle cx="64" cy="63" r="3" fill="#B2BC52"/>
+            <circle cx="78" cy="60" r="3" fill="#B2BC52"/>
+            <circle cx="72" cy="75" r="3" fill="#B2BC52"/>
+            <circle cx="82" cy="73" r="3" fill="#B2BC52"/>
+          </g>`;
+      } else if (shape === 'badminton') {
+        illustration = `
+          <g transform="translate(200,195) rotate(-22)">
+            <ellipse cx="0" cy="-78" rx="54" ry="70" fill="none" stroke="#1F2120" stroke-width="6"/>
+            <ellipse cx="0" cy="-78" rx="50" ry="66" fill="none" stroke="${accent}" stroke-width="2"/>
+            <g stroke="#9AA19D" stroke-width="1" opacity="0.75">
+              <line x1="-35" y1="-125" x2="-35" y2="-30"/>
+              <line x1="-21" y1="-138" x2="-21" y2="-18"/>
+              <line x1="-7" y1="-144" x2="-7" y2="-12"/>
+              <line x1="7" y1="-144" x2="7" y2="-12"/>
+              <line x1="21" y1="-138" x2="21" y2="-18"/>
+              <line x1="35" y1="-125" x2="35" y2="-30"/>
+              <line x1="-45" y1="-112" x2="45" y2="-112"/>
+              <line x1="-50" y1="-94" x2="50" y2="-94"/>
+              <line x1="-50" y1="-76" x2="50" y2="-76"/>
+              <line x1="-48" y1="-58" x2="48" y2="-58"/>
+              <line x1="-40" y1="-40" x2="40" y2="-40"/>
+            </g>
+            <rect x="-3.5" y="-10" width="7" height="105" fill="#1F2120"/>
+            <polygon points="-7,95 7,95 10,115 -10,115" fill="${accent}"/>
+            <rect x="-10" y="115" width="20" height="65" rx="4" fill="#FAF8F5" stroke="#1F2120" stroke-width="2"/>
+            <path d="M-10,126 L10,136 M-10,142 L10,152 M-10,158 L10,168" stroke="#D1CCC3" stroke-width="2"/>
+          </g>`;
+      } else if (shape === 'stroller_sage') {
+        illustration = `
+          <g transform="translate(200,200)">
+            <path d="M-55,-65 C-35,-105 30,-105 45,-50 L-45,-30 Z" fill="${accent}"/>
+            <path d="M-45,-30 L50,-42 L55,20 L-35,28 Z" fill="#46544B"/>
+            <path d="M-55,-65 L-88,-105" stroke="#2B2E2C" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="-88" cy="-105" r="7" fill="#1F2120"/>
+            <line x1="-45" y1="-30" x2="-65" y2="75" stroke="#2B2E2C" stroke-width="6" stroke-linecap="round"/>
+            <line x1="25" y1="20" x2="55" y2="78" stroke="#2B2E2C" stroke-width="6" stroke-linecap="round"/>
+            <line x1="-58" y1="48" x2="40" y2="48" stroke="#3F4441" stroke-width="5"/>
+            <path d="M-42,48 L32,48 L22,68 L-34,68 Z" fill="#2A2D2B" opacity="0.85"/>
+            <circle cx="-65" cy="84" r="21" fill="#1F2120"/>
+            <circle cx="-65" cy="84" r="9" fill="#E6E2DC"/>
+            <circle cx="56" cy="87" r="18" fill="#1F2120"/>
+            <circle cx="56" cy="87" r="7" fill="#E6E2DC"/>
+          </g>`;
+      } else {
+        illustration = `
+          <g transform="translate(200,200)">
+            <path d="M-52,-70 C-28,-112 36,-108 50,-48 L-42,-30 Z" fill="#2B2E2D"/>
+            <path d="M-42,-30 L52,-40 L54,22 L-34,28 Z" fill="#1E201F"/>
+            <path d="M-52,-70 L-86,-108" stroke="#474B49" stroke-width="7" stroke-linecap="round"/>
+            <rect x="-92" y="-114" width="16" height="10" rx="4" transform="rotate(40 -86 -108)" fill="#8E6C52"/>
+            <line x1="-42" y1="-30" x2="-64" y2="75" stroke="#3E4240" stroke-width="6" stroke-linecap="round"/>
+            <line x1="25" y1="20" x2="56" y2="78" stroke="#3E4240" stroke-width="6" stroke-linecap="round"/>
+            <line x1="-56" y1="48" x2="42" y2="48" stroke="#4B4F4D" stroke-width="4"/>
+            <circle cx="-64" cy="84" r="20" fill="#181919"/>
+            <circle cx="-64" cy="84" r="8" fill="#D5D2CC"/>
+            <circle cx="57" cy="87" r="17" fill="#181919"/>
+            <circle cx="57" cy="87" r="7" fill="#D5D2CC"/>
+          </g>`;
+      }
+
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 400 400">
+          <rect width="400" height="400" fill="${bg}"/>
+          <circle cx="200" cy="200" r="145" fill="#FFFFFF" opacity="0.65"/>
+          ${illustration}
+          <text x="24" y="366" font-family="sans-serif" font-size="11" font-weight="600" letter-spacing="1.4" fill="#6E7370">${brand.toUpperCase()} · ${viewLabel.toUpperCase()}</text>
+          <text x="24" y="382" font-family="sans-serif" font-size="10" fill="#9A9E9B">${title.slice(0, 38)}</text>
+        </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function createSeedItems() {
+      return [
+        {
+          id: 'item-joola-perseus',
+          status: 'available',
+          category: 'Sports & Fitness',
+          brand: 'Joola',
+          model: 'Ben Johns Perseus CFS 16mm',
+          title: 'Ben Johns Perseus CFS 16mm Pickleball Paddle',
+          condition: 'Excellent',
+          estimatedAge: '5 months',
+          originalBox: 'Yes',
+          receiptAvailable: 'Yes',
+          state: 'Penang',
+          price: 620,
+          originalRetailPrice: 1150,
+          highlights: [
+            'Carbon Friction Surface (CFS) still delivers strong spin bite',
+            '16mm Reactive Honeycomb Polymer Core with zero dead spots',
+            'Fresh Hesacore-compatible overgrip recently applied',
+            'Includes original Joola neoprene paddle cover & serial card'
+          ],
+          flawDisclosure: 'Minor surface scuffing along the top edge guard from court pickups; carbon face and handle are completely clean.',
+          images: [
+            { label: 'Front View', url: makeProductSvg({ brand: 'Joola', title: 'Perseus CFS 16mm', viewLabel: 'Front View', shape: 'pickleball', bg: '#F2F0EB' }) },
+            { label: 'Back View', url: makeProductSvg({ brand: 'Joola', title: 'Perseus CFS 16mm', viewLabel: 'Back View', shape: 'pickleball', bg: '#ECEAE4' }) },
+            { label: 'Side Angle View 1', url: makeProductSvg({ brand: 'Joola', title: '16mm Edge Profile', viewLabel: 'Side Angle 1', shape: 'pickleball', bg: '#F4F3EF' }) },
+            { label: 'Brand / Serial Tag', url: makeProductSvg({ brand: 'Joola', title: 'NFC Chip & Serial Verified', viewLabel: 'Brand / Serial Tag', shape: 'pickleball', bg: '#EAE8E2' }) },
+            { label: 'Flaw Close-Up', url: makeProductSvg({ brand: 'Joola', title: 'Light Edge Guard Scuff', viewLabel: 'Flaw Close-Up', shape: 'pickleball', bg: '#F6F4EF' }) }
+          ],
+          createdAt: '2026-11-20T10:00:00Z'
+        },
+        {
+          id: 'item-yonex-astrox-88d',
+          status: 'available',
+          category: 'Sports & Fitness',
+          brand: 'Yonex',
+          model: 'Astrox 88D Pro (4UG5)',
+          title: 'Astrox 88D Pro 3rd Gen Badminton Racket (4UG5)',
+          condition: 'Mint',
+          estimatedAge: '3 months',
+          originalBox: 'No',
+          receiptAvailable: 'Yes',
+          state: 'Selangor',
+          price: 540,
+          originalRetailPrice: 899,
+          highlights: [
+            'Authentic Sunrise Malaysia (SP) coded 4UG5 frame',
+            'Strung at 26 lbs with Yonex Aerobite Boost (white/red)',
+            'Only used for 4 casual indoor sessions in PJ',
+            'Includes original Yonex velvet drawstring cloth bag'
+          ],
+          flawDisclosure: 'No visible flaws reported. Zero paint chips, zero clashes, and original grip intact underneath overgrip.',
+          images: [
+            { label: 'Front View', url: makeProductSvg({ brand: 'Yonex', title: 'Astrox 88D Pro 4UG5', viewLabel: 'Front View', shape: 'badminton', bg: '#F1F3F0' }) },
+            { label: 'Back View', url: makeProductSvg({ brand: 'Yonex', title: 'Astrox 88D Pro 4UG5', viewLabel: 'Back View', shape: 'badminton', bg: '#EAECE8' }) },
+            { label: 'Side Angle View 1', url: makeProductSvg({ brand: 'Yonex', title: 'Frame & Stringbed', viewLabel: 'Side Angle 1', shape: 'badminton', bg: '#F5F6F3' }) },
+            { label: 'Brand / Serial Tag', url: makeProductSvg({ brand: 'Yonex', title: 'Sunrise Hologram & Cone Code', viewLabel: 'Brand / Serial Tag', shape: 'badminton', bg: '#ECEEEB' }) }
+          ],
+          createdAt: '2026-11-22T09:30:00Z'
+        },
+        {
+          id: 'item-bugaboo-butterfly',
+          status: 'available',
+          category: 'Lifestyle',
+          brand: 'Bugaboo',
+          model: 'Butterfly Ultra-Compact Stroller',
+          title: 'Butterfly Cabin-Approved Compact Stroller (Forest Green)',
+          condition: 'Excellent',
+          estimatedAge: '10 months',
+          originalBox: 'Yes',
+          receiptAvailable: 'Yes',
+          state: 'Kuala Lumpur',
+          price: 1680,
+          originalRetailPrice: 2699,
+          highlights: [
+            'One-second, one-hand fold; IATA cabin overhead bin compatible',
+            'Includes official Bugaboo bumper bar & rain cover',
+            'Under-seat basket supports up to 8kg for mall errands',
+            'Professionally steam-sanitised prior to consignment listing'
+          ],
+          flawDisclosure: 'Light hairline scratches on the lower black aluminium wheel struts from car boot loading; canopy fabric and leatherette handlebar are spotless.',
+          images: [
+            { label: 'Front View', url: makeProductSvg({ brand: 'Bugaboo', title: 'Butterfly Forest Green', viewLabel: 'Front View', shape: 'stroller_sage', bg: '#EFF2EE' }) },
+            { label: 'Back View', url: makeProductSvg({ brand: 'Bugaboo', title: 'Butterfly Forest Green', viewLabel: 'Back View', shape: 'stroller_sage', bg: '#E8ECE6' }) },
+            { label: 'Side Angle View 1', url: makeProductSvg({ brand: 'Bugaboo', title: 'Recline & Canopy Profile', viewLabel: 'Side Angle 1', shape: 'stroller_sage', bg: '#F4F6F2' }) },
+            { label: 'Side Angle View 2', url: makeProductSvg({ brand: 'Bugaboo', title: 'Folded Cabin Profile', viewLabel: 'Side Angle 2', shape: 'stroller_sage', bg: '#EDEFE9' }) },
+            { label: 'Brand / Serial Tag', url: makeProductSvg({ brand: 'Bugaboo', title: 'Chassis Serial Sticker', viewLabel: 'Brand / Serial Tag', shape: 'stroller_sage', bg: '#EAEDE8' }) },
+            { label: 'Flaw Close-Up', url: makeProductSvg({ brand: 'Bugaboo', title: 'Minor Lower Strut Mark', viewLabel: 'Flaw Close-Up', shape: 'stroller_sage', bg: '#F5F6F3' }) }
+          ],
+          createdAt: '2026-11-24T14:15:00Z'
+        },
+        {
+          id: 'item-cybex-melio-carbon',
+          status: 'sold_example',
+          category: 'Lifestyle',
+          brand: 'Cybex',
+          model: 'Melio Carbon (2024 Edition)',
+          title: 'Melio Carbon Ultralight City Stroller (Moon Black)',
+          condition: 'Mint',
+          estimatedAge: '7 months',
+          originalBox: 'Yes',
+          receiptAvailable: 'No',
+          state: 'Johor',
+          price: 1450,
+          originalRetailPrice: 2899,
+          highlights: [
+            'Featherweight 5.9kg carbon-fibre frame with reversible seat',
+            'Breathable mesh backrest ideal for humid Malaysian weather',
+            'One-pull harness system and Supreme XXL UPF50+ sun canopy',
+            'Includes newborn comfort inlay and matching cup holder'
+          ],
+          flawDisclosure: 'Minor tyre tread wear consistent with indoor mall use; no tears, stains, or structural marks.',
+          images: [
+            { label: 'Front View', url: makeProductSvg({ brand: 'Cybex', title: 'Melio Carbon Moon Black', viewLabel: 'Front View', shape: 'stroller_carbon', bg: '#F0EFEA' }) },
+            { label: 'Back View', url: makeProductSvg({ brand: 'Cybex', title: 'Melio Carbon Moon Black', viewLabel: 'Back View', shape: 'stroller_carbon', bg: '#E9E8E3' }) },
+            { label: 'Side Angle View 1', url: makeProductSvg({ brand: 'Cybex', title: 'Carbon Frame Side', viewLabel: 'Side Angle 1', shape: 'stroller_carbon', bg: '#F4F3EF' }) },
+            { label: 'Brand / Serial Tag', url: makeProductSvg({ brand: 'Cybex', title: 'Cybex Chassis Plate', viewLabel: 'Brand / Serial Tag', shape: 'stroller_carbon', bg: '#ECEBE6' }) }
+          ],
+          createdAt: '2026-11-12T08:00:00Z'
+        }
+      ];
+    }
+
+    // ---------------------------------------------------------
+    // SUPABASE MAPPERS & STORAGE HELPERS
+    // ---------------------------------------------------------
+    function mapDbRowToItem(row) {
+      return {
+        id: row.id,
+        status: row.status || 'available',
+        category: row.category || 'Lifestyle',
+        brand: row.brand || '',
+        model: row.model || '',
+        title: row.title || '',
+        condition: row.condition || 'Excellent',
+        estimatedAge: row.estimated_age || '',
+        originalBox: row.original_box || 'No',
+        receiptAvailable: row.receipt_available || 'No',
+        state: row.state || 'Selangor',
+        price: Number(row.price) || 0,
+        originalRetailPrice: Number(row.original_retail_price) || 0,
+        highlights: Array.isArray(row.highlights) ? row.highlights : [],
+        flawDisclosure: row.flaw_disclosure || 'No visible flaws reported',
+        images: Array.isArray(row.images) ? row.images : [],
+        createdAt: row.created_at || new Date().toISOString()
+      };
+    }
+
+    function mapItemToDbRow(item) {
+      return {
+        id: item.id,
+        status: item.status,
+        category: item.category,
+        brand: item.brand,
+        model: item.model || '',
+        title: item.title,
+        condition: item.condition,
+        estimated_age: item.estimatedAge || '',
+        original_box: item.originalBox || 'No',
+        receipt_available: item.receiptAvailable || 'No',
+        state: item.state,
+        price: Number(item.price) || 0,
+        original_retail_price: Number(item.originalRetailPrice) || 0,
+        highlights: item.highlights || [],
+        flaw_disclosure: item.flawDisclosure || 'No visible flaws reported',
+        images: item.images || [],
+        created_at: item.createdAt || new Date().toISOString()
+      };
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const parts = dataUrl.split(',');
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+      const byteString = atob(parts[1]);
+      const ab = new ArrayBuffer(byteString.length);
+      const ia = new Uint8Array(ab);
+      for (let i = 0; i < byteString.length; i++) {
+        ia[i] = byteString.charCodeAt(i);
+      }
+      return new Blob([ab], { type: mime });
+    }
+
+    async function uploadImageToSupabase(compressedDataUrl, slotIndex) {
+      const sb = window.supabaseClient;
+      if (!sb) return compressedDataUrl;
+      try {
+        const blob = dataUrlToBlob(compressedDataUrl);
+        const filePath = `listings/${Date.now()}-slot${slotIndex}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+        const { error } = await sb.storage
+          .from(STORAGE_BUCKET)
+          .upload(filePath, blob, { contentType: 'image/jpeg', upsert: false });
+        if (error) {
+          console.warn('Storage upload fallback to data URL:', error.message);
+          return compressedDataUrl;
+        }
+        const { data } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+        return data?.publicUrl || compressedDataUrl;
+      } catch (err) {
+        return compressedDataUrl;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // HELPERS
+    // ---------------------------------------------------------
+    function formatRM(amount) {
+      const num = Number(amount) || 0;
+      return 'RM ' + num.toLocaleString('en-MY');
+    }
+
+    function getStatusBadgeInfo(status, condition) {
+      if (status === 'sold_example') {
+        return { text: 'Sold', isSold: true };
+      }
+      return { text: condition, isSold: false };
+    }
+
+    function parseHashRoute() {
+      const raw = window.location.hash.replace(/^#/, '') || '/';
+      const clean = raw.startsWith('/') ? raw : '/' + raw;
+      if (clean === '/' || clean === '') return { page: 'home' };
+      if (clean === '/admin') return { page: 'admin' };
+      if (clean === '/checkout') return { page: 'checkout' };
+      if (clean.startsWith('/item/')) {
+        const id = decodeURIComponent(clean.replace('/item/', ''));
+        return { page: 'detail', id };
+      }
+      return { page: 'home' };
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 900;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.82));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ---------------------------------------------------------
+    // CLEAN INLINE SVG ICONS
+    // ---------------------------------------------------------
+    const Icon = {
+      Search: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+        </svg>
+      ),
+      Bag: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" />
+        </svg>
+      ),
+      MapPin: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" />
+        </svg>
+      ),
+      ArrowLeft: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <path d="m12 19-7-7 7-7" /><path d="M19 12H5" />
+        </svg>
+      ),
+      Shield: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" /><path d="m9 12 2 2 4-4" />
+        </svg>
+      ),
+      Truck: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" />
+        </svg>
+      ),
+      CheckCircle: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><path d="m9 11 3 3L22 4" />
+        </svg>
+      ),
+      Alert: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" />
+        </svg>
+      ),
+      Lock: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+      ),
+      Upload: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" x2="12" y1="3" y2="15" />
+        </svg>
+      ),
+      X: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+        </svg>
+      ),
+      Trash: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+        </svg>
+      ),
+      Edit: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+        </svg>
+      ),
+      CreditCard: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <rect width="20" height="14" x="2" y="5" rx="2" /><line x1="2" x2="22" y1="10" y2="10" />
+        </svg>
+      ),
+      Bank: (p) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...p}>
+          <line x1="3" x2="21" y1="22" y2="22" /><line x1="6" x2="6" y1="18" y2="11" /><line x1="10" x2="10" y1="18" y2="11" /><line x1="14" x2="14" y1="18" y2="11" /><line x1="18" x2="18" y1="18" y2="11" /><polygon points="12 2 20 7 4 7" />
+        </svg>
+      )
+    };
+
+    // ---------------------------------------------------------
+    // CONDITION & STATUS BADGE
+    // ---------------------------------------------------------
+    function ItemBadge({ status, condition }) {
+      const { text, isSold } = getStatusBadgeInfo(status, condition);
+      if (isSold) {
+        return (
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-charcoal text-white shadow-sm">
+            Sold
+          </span>
+        );
+      }
+      const toneMap = {
+        Mint: 'bg-sage text-white',
+        Excellent: 'bg-white/95 text-charcoal border border-hairline',
+        Good: 'bg-white/95 text-slateAccent border border-hairline',
+        Fair: 'bg-amber-50/95 text-amber-900 border border-amber-200'
+      };
+      return (
+        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide shadow-sm backdrop-blur-sm ${toneMap[condition] || toneMap.Excellent}`}>
+          {text}
+        </span>
+      );
+    }
+
+    // ---------------------------------------------------------
+    // HEADER & FOOTER
+    // ---------------------------------------------------------
+    function TopBar({ navigate, cartCount, onOpenCart, currentPage, syncStatus }) {
+      return (
+        <header className="sticky top-0 z-30 bg-linen/90 backdrop-blur-md border-b border-hairline">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <button
+              onClick={() => navigate('/')}
+              className="text-left group focus:outline-none"
+            >
+              <div className="flex items-baseline gap-2.5">
+                <span className="font-serif text-3xl tracking-tight text-charcoal group-hover:text-sageDark transition-colors">
+                  ReLoved
+                </span>
+                <span className="hidden sm:inline-block text-xs text-charcoalMuted tracking-wide">
+                  Give Good Things A Second Life
+                </span>
+              </div>
+            </button>
+
+            <div className="flex items-center gap-3 sm:gap-5">
+              <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] text-charcoalMuted">
+                <span className={`w-2 h-2 rounded-full ${syncStatus === 'connected' ? 'bg-sage' : 'bg-amber-400'}`} />
+                {syncStatus === 'connected' ? 'Supabase Synced' : 'Local Cache'}
+              </span>
+              <button
+                onClick={() => navigate('/')}
+                className={`text-xs sm:text-sm font-medium transition-colors ${currentPage === 'home' ? 'text-charcoal' : 'text-charcoalMuted hover:text-charcoal'}`}
+              >
+                Catalog
+              </button>
+              <button
+                onClick={() => navigate('/admin')}
+                className={`text-xs sm:text-sm font-medium transition-colors ${currentPage === 'admin' ? 'text-sageDark underline underline-offset-4' : 'text-charcoalMuted hover:text-charcoal'}`}
+              >
+                Admin
+              </button>
+              <button
+                onClick={onOpenCart}
+                aria-label="Open Cart"
+                className="relative inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white border border-hairline hover:border-sage transition-colors text-sm font-medium text-charcoal shadow-2xs"
+              >
+                <Icon.Bag className="w-4 h-4 text-sageDark" />
+                <span className="hidden sm:inline">Cart</span>
+                {cartCount > 0 && (
+                  <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-sage text-white text-[11px] font-semibold">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+        </header>
+      );
+    }
+
+    function Footer({ navigate }) {
+      return (
+        <footer className="mt-20 border-t border-hairline bg-white/60">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 text-xs text-charcoalMuted">
+            <div>
+              <p className="font-serif text-xl text-charcoal">ReLoved</p>
+              <p className="mt-1">Give Good Things A Second Life · Curated Consignment Malaysia (RM)</p>
+            </div>
+            <div className="flex items-center gap-6">
+              <button onClick={() => navigate('/')} className="hover:text-charcoal transition-colors">Storefront</button>
+              <button onClick={() => navigate('/admin')} className="hover:text-charcoal transition-colors">Seller Admin</button>
+              <span>Escrow Protected · 48h Inspection</span>
+            </div>
+          </div>
+        </footer>
+      );
+    }
+
+    // ---------------------------------------------------------
+    // VIEW 1: PUBLIC STOREFRONT (/)
+    // ---------------------------------------------------------
+    function StorefrontView({ items, navigate }) {
+      const [searchQuery, setSearchQuery] = useState('');
+      const [activeCategory, setActiveCategory] = useState('All');
+
+      const visibleItems = useMemo(() => {
+        return items.filter((item) => {
+          if (item.status === 'draft') return false;
+          const matchesCategory = activeCategory === 'All' || item.category === activeCategory;
+          if (!matchesCategory) return false;
+          const q = searchQuery.trim().toLowerCase();
+          if (!q) return true;
+          return (
+            item.brand.toLowerCase().includes(q) ||
+            item.title.toLowerCase().includes(q) ||
+            (item.model || '').toLowerCase().includes(q) ||
+            item.state.toLowerCase().includes(q)
+          );
+        });
+      }, [items, activeCategory, searchQuery]);
+
+      return (
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12">
+          <section className="mb-8 sm:mb-10">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+              <div className="max-w-xl">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sageDark mb-2">
+                  Curated Pre-Loved Malaysia
+                </p>
+                <h1 className="font-serif text-4xl sm:text-5xl text-charcoal leading-[1.08]">
+                  Give Good Things A Second Life
+                </h1>
+                <p className="mt-3 text-sm sm:text-base text-charcoalMuted leading-relaxed">
+                  Authenticated secondhand gear, strollers, and everyday essentials from verified Malaysian owners—honestly graded with escrow protection.
+                </p>
+              </div>
+
+              <div className="w-full md:w-80">
+                <div className="relative">
+                  <Icon.Search className="w-4 h-4 text-charcoalMuted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search brand, item, or state..."
+                    className="w-full pl-10 pr-9 py-2.5 bg-white border border-hairline rounded-full text-sm text-charcoal placeholder:text-charcoalMuted/70 focus:outline-none focus:border-sage transition-colors"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-charcoalMuted hover:text-charcoal"
+                    >
+                      <Icon.X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-7 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              {CATEGORIES.map((cat) => {
+                const active = activeCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => setActiveCategory(cat)}
+                    className={`shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-all ${
+                      active
+                        ? 'bg-charcoal text-white shadow-xs'
+                        : 'bg-white text-charcoalMuted border border-hairline hover:border-sage hover:text-charcoal'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {visibleItems.length === 0 ? (
+            <div className="bg-white border border-hairline rounded-2xl p-12 text-center">
+              <p className="font-serif text-2xl text-charcoal">No matching items found</p>
+              <p className="mt-1.5 text-sm text-charcoalMuted">
+                Try clearing your search or switching to another category.
+              </p>
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  setActiveCategory('All');
+                }}
+                className="mt-5 px-5 py-2 rounded-full bg-sage text-white text-sm font-medium hover:bg-sageDark transition-colors"
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+            <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {visibleItems.map((item) => {
+                const isSold = item.status === 'sold_example';
+                const coverImage = item.images?.[0]?.url;
+                return (
+                  <article
+                    key={item.id}
+                    onClick={() => navigate(`/item/${encodeURIComponent(item.id)}`)}
+                    className={`group cursor-pointer bg-white border border-hairline rounded-2xl overflow-hidden transition-all duration-200 flex flex-col ${
+                      isSold
+                        ? 'opacity-70 saturate-[0.65] hover:opacity-85'
+                        : 'hover:border-sage/70 hover:shadow-md'
+                    }`}
+                  >
+                    <div className="relative aspect-square w-full bg-[#F4F2ED] overflow-hidden">
+                      {coverImage ? (
+                        <img
+                          src={coverImage}
+                          alt={`${item.brand} ${item.title}`}
+                          className={`w-full h-full object-cover transition-transform duration-500 ${
+                            isSold ? '' : 'group-hover:scale-[1.03]'
+                          }`}
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-xs text-charcoalMuted">
+                          No Image
+                        </div>
+                      )}
+
+                      <div className="absolute top-3 left-3">
+                        <ItemBadge status={item.status} condition={item.condition} />
+                      </div>
+                    </div>
+
+                    <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-sageDark">
+                          {item.brand}
+                        </p>
+                        <h2 className="mt-1 text-base font-semibold text-charcoal leading-snug line-clamp-2 group-hover:text-sageDark transition-colors">
+                          {item.title}
+                        </h2>
+                      </div>
+
+                      <div className="mt-4 pt-3.5 border-t border-hairline/70 flex items-center justify-between gap-2">
+                        <div className="flex items-baseline gap-2">
+                          <span className={`text-lg font-bold ${isSold ? 'text-charcoalMuted line-through' : 'text-charcoal'}`}>
+                            {formatRM(item.price)}
+                          </span>
+                          {item.originalRetailPrice > item.price && !isSold && (
+                            <span className="text-xs text-charcoalMuted line-through">
+                              {formatRM(item.originalRetailPrice)}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="inline-flex items-center gap-1 text-xs text-charcoalMuted">
+                          <Icon.MapPin className="w-3.5 h-3.5 text-sage" />
+                          <span>{item.state}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
+          )}
+        </main>
+      );
+    }
+
+    // ---------------------------------------------------------
+    // VIEW 2: PRODUCT DETAIL PAGE (/item/[id])
+    // ---------------------------------------------------------
+    function ProductDetailView({ item, navigate, cart, onAddToCart, onBuyNow }) {
+      const [selectedImageIdx, setSelectedImageIdx] = useState(0);
+
+      useEffect(() => {
+        setSelectedImageIdx(0);
+      }, [item?.id]);
+
+      if (!item || item.status === 'draft') {
+        return (
+          <main className="max-w-4xl mx-auto px-4 sm:px-6 py-20 text-center">
+            <h1 className="font-serif text-3xl text-charcoal">Item Not Found</h1>
+            <p className="mt-2 text-sm text-charcoalMuted">
+              This listing may have been removed or is currently unavailable.
+            </p>
+            <button
+              onClick={() => navigate('/')}
+              className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-charcoal text-white text-sm font-medium"
+            >
+              <Icon.ArrowLeft className="w-4 h-4" />
+              Back to Storefront
+            </button>
+          </main>
+        );
+      }
+
+      const isSold = item.status === 'sold_example';
+      const inCart = cart.some((c) => c.id === item.id);
+      const photos = item.images && item.images.length > 0 ? item.images : [];
+      const activePhoto = photos[selectedImageIdx] || photos[0];
+      const savingsPct =
+        item.originalRetailPrice > item.price
+          ? Math.round(((item.originalRetailPrice - item.price) / item.originalRetailPrice) * 100)
+          : 0;
+
+      const specs = [
+        ['Brand', item.brand],
+        ['Model', item.model || '—'],
+        ['Condition Grade', item.condition],
+        ['Estimated Age', item.estimatedAge || '—'],
+        ['Original Box Included', item.originalBox || 'No'],
+        ['Receipt Available', item.receiptAvailable || 'No'],
+        ['Item Location', item.state]
+      ];
+
+      const flawText = (item.flawDisclosure || '').trim();
+      const hasFlaws = flawText.length > 0 && flawText.toLowerCase() !== 'no visible flaws reported';
+
+      return (
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10">
+          <button
+            onClick={() => navigate('/')}
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-charcoalMuted hover:text-charcoal transition-colors mb-6"
+          >
+            <Icon.ArrowLeft className="w-4 h-4" />
+            Back to all listings
+          </button>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            <div className="lg:col-span-6 space-y-3">
+              <div className="relative aspect-square w-full bg-white border border-hairline rounded-2xl overflow-hidden">
+                {activePhoto ? (
+                  <img
+                    src={activePhoto.url}
+                    alt={`${item.title} - ${activePhoto.label}`}
+                    className={`w-full h-full object-cover ${isSold ? 'opacity-80 saturate-[0.7]' : ''}`}
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-sm text-charcoalMuted">
+                    No photo uploaded
+                  </div>
+                )}
+
+                <div className="absolute top-4 left-4">
+                  <ItemBadge status={item.status} condition={item.condition} />
+                </div>
+
+                {activePhoto?.label && (
+                  <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-charcoal/75 text-white text-[11px] font-medium backdrop-blur-xs">
+                    {activePhoto.label}
+                  </div>
+                )}
+              </div>
+
+              {photos.length > 1 && (
+                <div className="grid grid-cols-5 sm:grid-cols-6 gap-2.5">
+                  {photos.map((photo, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setSelectedImageIdx(idx)}
+                      className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all bg-white ${
+                        selectedImageIdx === idx
+                          ? 'border-sage ring-2 ring-sage/20'
+                          : 'border-hairline hover:border-charcoalMuted/50 opacity-80 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={photo.url} alt={photo.label} className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-6 space-y-6">
+              <div>
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sageDark">
+                  <span>{item.brand}</span>
+                  <span>·</span>
+                  <span>{item.category}</span>
+                </div>
+                <h1 className="mt-1.5 font-serif text-3xl sm:text-4xl text-charcoal leading-tight">
+                  {item.title}
+                </h1>
+
+                <div className="mt-4 flex flex-wrap items-baseline gap-3">
+                  <span className={`text-3xl font-bold ${isSold ? 'text-charcoalMuted line-through' : 'text-charcoal'}`}>
+                    {formatRM(item.price)}
+                  </span>
+                  {item.originalRetailPrice > item.price && (
+                    <>
+                      <span className="text-sm text-charcoalMuted line-through">
+                        Retail {formatRM(item.originalRetailPrice)}
+                      </span>
+                      {!isSold && savingsPct > 0 && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-sageLight text-sageDark text-xs font-semibold">
+                          Save {savingsPct}%
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {item.highlights && item.highlights.filter(Boolean).length > 0 && (
+                <div className="bg-white border border-hairline rounded-2xl p-5">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-charcoalMuted mb-3">
+                    Item Highlights
+                  </h2>
+                  <ul className="space-y-2 text-sm text-charcoal">
+                    {item.highlights.filter(Boolean).map((point, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5">
+                        <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-sage shrink-0" />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="pt-1">
+                {isSold ? (
+                  <button
+                    disabled
+                    className="w-full py-3.5 px-6 rounded-xl bg-gray-200 text-charcoalMuted font-semibold text-sm cursor-not-allowed border border-hairline"
+                  >
+                    Sold
+                  </button>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      onClick={() => onAddToCart(item)}
+                      disabled={inCart}
+                      className={`py-3.5 px-6 rounded-xl font-semibold text-sm border transition-all ${
+                        inCart
+                          ? 'bg-sageLight text-sageDark border-sage/30 cursor-default'
+                          : 'bg-white text-charcoal border-charcoal hover:bg-charcoal/5'
+                      }`}
+                    >
+                      {inCart ? 'Added to Cart ✓' : 'Add to Cart'}
+                    </button>
+                    <button
+                      onClick={() => onBuyNow(item)}
+                      className="py-3.5 px-6 rounded-xl bg-sage hover:bg-sageDark text-white font-semibold text-sm transition-colors shadow-xs"
+                    >
+                      Buy Now
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div
+                className={`rounded-2xl p-5 border ${
+                  hasFlaws
+                    ? 'bg-amber-50/70 border-amber-200/80'
+                    : 'bg-sageLight/65 border-sage/25'
+                }`}
+              >
+                <div className="flex items-center gap-2 mb-1.5">
+                  {hasFlaws ? (
+                    <Icon.Alert className="w-4 h-4 text-amber-700 shrink-0" />
+                  ) : (
+                    <Icon.CheckCircle className="w-4 h-4 text-sageDark shrink-0" />
+                  )}
+                  <h2 className="text-sm font-semibold text-charcoal">
+                    Condition &amp; Flaw Disclosure
+                  </h2>
+                </div>
+                <p className="text-sm text-charcoal/90 leading-relaxed">
+                  {flawText || 'No visible flaws reported'}
+                </p>
+              </div>
+
+              <div className="bg-white border border-hairline rounded-2xl overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-hairline bg-linen/50">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-charcoalMuted">
+                    Standardized Specifications
+                  </h2>
+                </div>
+                <dl className="divide-y divide-hairline/70 text-sm">
+                  {specs.map(([label, value]) => (
+                    <div key={label} className="px-5 py-3 flex items-center justify-between gap-4">
+                      <dt className="text-charcoalMuted">{label}</dt>
+                      <dd className="font-medium text-charcoal text-right">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+
+              <div className="bg-white border border-hairline rounded-2xl p-5">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-charcoalMuted mb-4">
+                  How Buying Works
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="flex sm:flex-col items-start gap-3 sm:gap-2">
+                    <div className="w-8 h-8 rounded-full bg-sageLight text-sageDark flex items-center justify-center shrink-0">
+                      <Icon.Shield className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-charcoal">1. Reserve &amp; Pay Securely</p>
+                      <p className="text-[11px] text-charcoalMuted mt-0.5">Funds held safely in ReLoved escrow.</p>
+                    </div>
+                  </div>
+                  <div className="flex sm:flex-col items-start gap-3 sm:gap-2">
+                    <div className="w-8 h-8 rounded-full bg-sageLight text-sageDark flex items-center justify-center shrink-0">
+                      <Icon.Truck className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-charcoal">2. Seller Ships Within 48h</p>
+                      <p className="text-[11px] text-charcoalMuted mt-0.5">Tracked courier across Malaysia.</p>
+                    </div>
+                  </div>
+                  <div className="flex sm:flex-col items-start gap-3 sm:gap-2">
+                    <div className="w-8 h-8 rounded-full bg-sageLight text-sageDark flex items-center justify-center shrink-0">
+                      <Icon.CheckCircle className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-charcoal">3. Payout Released After Delivery in 48h</p>
+                      <p className="text-[11px] text-charcoalMuted mt-0.5">Inspect &amp; verify condition upon arrival.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      );
+    }
+
+    // ---------------------------------------------------------
+    // CHECKOUT PAGE (/checkout)
+    // ---------------------------------------------------------
+    function CheckoutView({ checkoutItems, navigate, onCompleteOrder }) {
+      const [form, setForm] = useState({
+        name: '',
+        addressLine1: '',
+        addressLine2: '',
+        postcode: '',
+        state: 'Selangor',
+        contactNumber: '',
+        paymentMethod: 'FPX',
+        fpxBank: FPX_BANKS[0],
+        cardNumber: '',
+        cardExpiry: '',
+        cardCvv: ''
+      });
+      const [error, setError] = useState('');
+      const [submitting, setSubmitting] = useState(false);
+      const [orderSuccess, setOrderSuccess] = useState(null);
+
+      const subtotal = checkoutItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
+      const shippingFee = checkoutItems.length > 0 ? 15 : 0;
+      const total = subtotal + shippingFee;
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
+
+        if (!form.name.trim() || !form.addressLine1.trim() || !form.postcode.trim() || !form.contactNumber.trim()) {
+          setError('Please complete your name, address, postcode, and contact number.');
+          return;
+        }
+        if (!/^\d{5}$/.test(form.postcode.trim())) {
+          setError('Please enter a valid 5-digit Malaysian postcode.');
+          return;
+        }
+        if (form.paymentMethod === 'Card') {
+          const digits = form.cardNumber.replace(/\s+/g, '');
+          if (digits.length < 12 || !form.cardExpiry.trim() || !form.cardCvv.trim()) {
+            setError('Please enter valid Card Payment details.');
+            return;
+          }
+        }
+
+        setSubmitting(true);
+        const orderRef = 'RL-' + Math.floor(100000 + Math.random() * 900000);
+        const paymentLabel = form.paymentMethod === 'FPX' ? `FPX (${form.fpxBank})` : 'Card Payment';
+
+        const orderRecord = {
+          order_ref: orderRef,
+          buyer_name: form.name.trim(),
+          address_line_1: form.addressLine1.trim(),
+          address_line_2: form.addressLine2.trim(),
+          postcode: form.postcode.trim(),
+          state: form.state,
+          contact_number: form.contactNumber.trim(),
+          payment_method: paymentLabel,
+          subtotal,
+          shipping_fee: shippingFee,
+          total,
+          item_ids: checkoutItems.map((i) => i.id)
+        };
+
+        try {
+          if (window.supabaseClient) {
+            await window.supabaseClient.from('orders').insert(orderRecord);
+          }
+        } catch (err) {
+          console.warn('Could not write order to Supabase:', err);
+        }
+
+        await onCompleteOrder(checkoutItems.map((i) => i.id));
+        setSubmitting(false);
+        setOrderSuccess({
+          orderRef,
+          buyerName: form.name,
+          state: form.state,
+          paymentMethod: paymentLabel,
+          total,
+          items: checkoutItems
+        });
+      };
+
+      if (orderSuccess) {
+        return (
+          <main className="max-w-2xl mx-auto px-4 sm:px-6 py-14">
+            <div className="bg-white border border-hairline rounded-2xl p-8 sm:p-10 text-center">
+              <div className="w-14 h-14 mx-auto rounded-full bg-sageLight text-sageDark flex items-center justify-center">
+                <Icon.CheckCircle className="w-7 h-7" />
+              </div>
+              <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-sageDark">
+                Payment Reserved in Escrow
+              </p>
+              <h1 className="mt-1 font-serif text-3xl sm:text-4xl text-charcoal">
+                Thank you, {orderSuccess.buyerName}
+              </h1>
+              <p className="mt-2 text-sm text-charcoalMuted">
+                Order <span className="font-semibold text-charcoal">{orderSuccess.orderRef}</span> via{' '}
+                {orderSuccess.paymentMethod} is confirmed. The seller will ship to {orderSuccess.state} within 48 hours.
+              </p>
+
+              <div className="mt-6 bg-linen rounded-xl p-4 text-left border border-hairline space-y-2 text-sm">
+                {orderSuccess.items.map((it) => (
+                  <div key={it.id} className="flex justify-between gap-4">
+                    <span className="text-charcoal">{it.brand} {it.title}</span>
+                    <span className="font-semibold text-charcoal shrink-0">{formatRM(it.price)}</span>
+                  </div>
+                ))}
+                <div className="pt-2 border-t border-hairline flex justify-between font-bold text-charcoal">
+                  <span>Total Paid</span>
+                  <span>{formatRM(orderSuccess.total)}</span>
+                </div>
+              </div>
+
+              <button
+                onClick={() => navigate('/')}
+                className="mt-7 px-6 py-3 rounded-full bg-charcoal text-white text-sm font-semibold hover:bg-sageDark transition-colors"
+              >
+                Continue Exploring ReLoved
+              </button>
+            </div>
+          </main>
+        );
+      }
+
+      if (checkoutItems.length === 0) {
+        return (
+          <main className="max-w-2xl mx-auto px-4 sm:px-6 py-16 text-center">
+            <h1 className="font-serif text-3xl text-charcoal">Your Checkout Is Empty</h1>
+            <p className="mt-2 text-sm text-charcoalMuted">Add an available item to proceed with payment.</p>
+            <button
+              onClick={() => navigate('/')}
+              className="mt-6 px-6 py-2.5 rounded-full bg-charcoal text-white text-sm font-medium"
+            >
+              Browse Storefront
+            </button>
+          </main>
+        );
+      }
+
+      return (
+        <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-12">
+          <button
+            onClick={() => navigate('/')}
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-charcoalMuted hover:text-charcoal mb-6"
+          >
+            <Icon.ArrowLeft className="w-4 h-4" />
+            Back to Storefront
+          </button>
+
+          <h1 className="font-serif text-3xl sm:text-4xl text-charcoal mb-6">Buyer Details &amp; Payment</h1>
+
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-7 space-y-6">
+              <div className="bg-white border border-hairline rounded-2xl p-6 space-y-4">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-charcoalMuted">
+                  1. Delivery Details (Malaysia)
+                </h2>
+
+                <div>
+                  <label className="block text-xs font-medium text-charcoal mb-1.5">Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    placeholder="e.g., Aiman Hakim"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-charcoal mb-1.5">Address Line 1 *</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.addressLine1}
+                    onChange={(e) => setForm({ ...form, addressLine1: e.target.value })}
+                    placeholder="Unit / House No., Street Name"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-charcoal mb-1.5">Address Line 2</label>
+                  <input
+                    type="text"
+                    value={form.addressLine2}
+                    onChange={(e) => setForm({ ...form, addressLine2: e.target.value })}
+                    placeholder="Taman / Apartment / City (Optional)"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-charcoal mb-1.5">Postcode *</label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={5}
+                      value={form.postcode}
+                      onChange={(e) => setForm({ ...form, postcode: e.target.value.replace(/\D/g, '') })}
+                      placeholder="e.g., 47500"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-charcoal mb-1.5">State *</label>
+                    <select
+                      value={form.state}
+                      onChange={(e) => setForm({ ...form, state: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                    >
+                      {MALAYSIAN_STATES.map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-charcoal mb-1.5">Contact Number *</label>
+                  <input
+                    type="tel"
+                    required
+                    value={form.contactNumber}
+                    onChange={(e) => setForm({ ...form, contactNumber: e.target.value })}
+                    placeholder="e.g., 012-345 6789"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  />
+                </div>
+              </div>
+
+              <div className="bg-white border border-hairline rounded-2xl p-6 space-y-4">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-charcoalMuted">
+                  2. Payment Method
+                </h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, paymentMethod: 'FPX' })}
+                    className={`p-4 rounded-xl border text-left flex items-center gap-3 transition-all ${
+                      form.paymentMethod === 'FPX'
+                        ? 'border-sage bg-sageLight/60 ring-2 ring-sage/20'
+                        : 'border-hairline hover:border-charcoalMuted/50'
+                    }`}
+                  >
+                    <Icon.Bank className="w-5 h-5 text-sageDark shrink-0" />
+                    <div>
+                      <p className="text-sm font-semibold text-charcoal">FPX Online Banking</p>
+                      <p className="text-[11px] text-charcoalMuted">Maybank2u, CIMB, Public Bank &amp; more</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, paymentMethod: 'Card' })}
+                    className={`p-4 rounded-xl border text-left flex items-center gap-3 transition-all ${
+                      form.paymentMethod === 'Card'
+                        ? 'border-sage bg-sageLight/60 ring-2 ring-sage/20'
+                        : 'border-hairline hover:border-charcoalMuted/50'
+                    }`}
+                  >
+                    <Icon.CreditCard className="w-5 h-5 text-sageDark shrink-0" />
+                    <div>
+                      <p className="text-sm font-semibold text-charcoal">Card Payment</p>
+                      <p className="text-[11px] text-charcoalMuted">Visa / Mastercard Debit or Credit</p>
+                    </div>
+                  </button>
+                </div>
+
+                {form.paymentMethod === 'FPX' ? (
+                  <div className="pt-2">
+                    <label className="block text-xs font-medium text-charcoal mb-1.5">Select Malaysian Bank</label>
+                    <select
+                      value={form.fpxBank}
+                      onChange={(e) => setForm({ ...form, fpxBank: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                    >
+                      {FPX_BANKS.map((bank) => (
+                        <option key={bank} value={bank}>{bank}</option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div className="pt-2 space-y-3">
+                    <div>
+                      <label className="block text-xs font-medium text-charcoal mb-1.5">Card Number</label>
+                      <input
+                        type="text"
+                        maxLength={19}
+                        value={form.cardNumber}
+                        onChange={(e) => setForm({ ...form, cardNumber: e.target.value })}
+                        placeholder="4242 4242 4242 4242"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-charcoal mb-1.5">Expiry (MM/YY)</label>
+                        <input
+                          type="text"
+                          maxLength={5}
+                          value={form.cardExpiry}
+                          onChange={(e) => setForm({ ...form, cardExpiry: e.target.value })}
+                          placeholder="08/29"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-charcoal mb-1.5">CVV</label>
+                        <input
+                          type="password"
+                          maxLength={4}
+                          value={form.cardCvv}
+                          onChange={(e) => setForm({ ...form, cardCvv: e.target.value })}
+                          placeholder="123"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {error && (
+                  <p className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                    {error}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 bg-white border border-hairline rounded-2xl p-6 space-y-4 lg:sticky lg:top-24">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-charcoalMuted">
+                Order Summary
+              </h2>
+
+              <div className="divide-y divide-hairline">
+                {checkoutItems.map((item) => (
+                  <div key={item.id} className="py-3 flex items-center gap-3">
+                    <img
+                      src={item.images?.[0]?.url}
+                      alt={item.title}
+                      className="w-14 h-14 rounded-lg object-cover border border-hairline shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[11px] font-semibold uppercase text-sageDark">{item.brand}</p>
+                      <p className="text-sm font-medium text-charcoal truncate">{item.title}</p>
+                      <p className="text-xs text-charcoalMuted">{item.condition} · {item.state}</p>
+                    </div>
+                    <span className="text-sm font-semibold text-charcoal shrink-0">{formatRM(item.price)}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-3 border-t border-hairline space-y-2 text-sm">
+                <div className="flex justify-between text-charcoalMuted">
+                  <span>Subtotal</span>
+                  <span>{formatRM(subtotal)}</span>
+                </div>
+                <div className="flex justify-between text-charcoalMuted">
+                  <span>Insured Courier (Malaysia)</span>
+                  <span>{formatRM(shippingFee)}</span>
+                </div>
+                <div className="pt-2 border-t border-hairline flex justify-between text-base font-bold text-charcoal">
+                  <span>Total</span>
+                  <span>{formatRM(total)}</span>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-3.5 px-6 rounded-xl bg-sage hover:bg-sageDark disabled:opacity-60 text-white font-semibold text-sm transition-colors shadow-xs"
+              >
+                {submitting ? 'Processing...' : `Proceed to ${form.paymentMethod === 'FPX' ? 'FPX' : 'Card'} Payment (${formatRM(total)})`}
+              </button>
+
+              <p className="text-[11px] text-center text-charcoalMuted">
+                Protected by ReLoved Escrow · Payout released 48h after delivery.
+              </p>
+            </div>
+          </form>
+        </main>
+      );
+    }
+
+    // ---------------------------------------------------------
+    // VIEW 3: PASSWORD-PROTECTED ADMIN PAGE (/admin)
+    // ---------------------------------------------------------
+    function AdminView({ items, onSaveItem, onToggleStatus, onDeleteItem, onResetDemo }) {
+      const [isAuthenticated, setIsAuthenticated] = useState(() => {
+        return sessionStorage.getItem(STORAGE_KEYS.ADMIN_AUTH) === 'true';
+      });
+      const [passwordInput, setPasswordInput] = useState('');
+      const [authError, setAuthError] = useState('');
+
+      const emptyForm = () => ({
+        id: null,
+        status: 'available',
+        category: 'Sports & Fitness',
+        condition: 'Excellent',
+        originalBox: 'Yes',
+        receiptAvailable: 'Yes',
+        state: 'Selangor',
+        brand: '',
+        model: '',
+        title: '',
+        estimatedAge: '',
+        price: '',
+        originalRetailPrice: '',
+        highlights: ['', '', '', ''],
+        flawDisclosure: '',
+        imageSlots: Array(10).fill('')
+      });
+
+      const [form, setForm] = useState(emptyForm);
+      const [saveMessage, setSaveMessage] = useState('');
+      const [uploadingSlot, setUploadingSlot] = useState(null);
+      const [savingItem, setSavingItem] = useState(false);
+
+      const handleLogin = (e) => {
+        e.preventDefault();
+        if (passwordInput === ADMIN_PASSWORD) {
+          sessionStorage.setItem(STORAGE_KEYS.ADMIN_AUTH, 'true');
+          setIsAuthenticated(true);
+          setAuthError('');
+        } else {
+          setAuthError('Incorrect password. Please try again.');
+        }
+      };
+
+      const handleLogout = () => {
+        sessionStorage.removeItem(STORAGE_KEYS.ADMIN_AUTH);
+        setIsAuthenticated(false);
+        setPasswordInput('');
+      };
+
+      const handleFileUpload = async (slotIndex, file) => {
+        if (!file) return;
+        setUploadingSlot(slotIndex);
+        try {
+          const compressedDataUrl = await compressImageFile(file);
+          const hostedUrl = await uploadImageToSupabase(compressedDataUrl, slotIndex);
+          setForm((prev) => {
+            const nextSlots = [...prev.imageSlots];
+            nextSlots[slotIndex] = hostedUrl;
+            return { ...prev, imageSlots: nextSlots };
+          });
+        } catch (err) {
+          alert('Could not process image file. Please try another photo.');
+        } finally {
+          setUploadingSlot(null);
+        }
+      };
+
+      const handleEditClick = (item) => {
+        const slots = Array(10).fill('');
+        (item.images || []).slice(0, 10).forEach((img, idx) => {
+          slots[idx] = img.url;
+        });
+        const hl = [0, 1, 2, 3].map((i) => (item.highlights && item.highlights[i]) || '');
+        setForm({
+          id: item.id,
+          status: item.status,
+          category: item.category,
+          condition: item.condition,
+          originalBox: item.originalBox || 'No',
+          receiptAvailable: item.receiptAvailable || 'No',
+          state: item.state,
+          brand: item.brand,
+          model: item.model || '',
+          title: item.title,
+          estimatedAge: item.estimatedAge || '',
+          price: String(item.price),
+          originalRetailPrice: item.originalRetailPrice ? String(item.originalRetailPrice) : '',
+          highlights: hl,
+          flawDisclosure: item.flawDisclosure || '',
+          imageSlots: slots
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      const handleFormSubmit = async (e) => {
+        e.preventDefault();
+        setSavingItem(true);
+        const compiledImages = form.imageSlots
+          .map((url, idx) => (url ? { label: IMAGE_SLOT_LABELS[idx], url } : null))
+          .filter(Boolean);
+
+        const payload = {
+          id: form.id || 'item-' + Date.now(),
+          status: form.status,
+          category: form.category,
+          condition: form.condition,
+          originalBox: form.originalBox,
+          receiptAvailable: form.receiptAvailable,
+          state: form.state,
+          brand: form.brand.trim(),
+          model: form.model.trim(),
+          title: form.title.trim(),
+          estimatedAge: form.estimatedAge.trim() || 'Under 1 year',
+          price: Number(form.price) || 0,
+          originalRetailPrice: Number(form.originalRetailPrice) || 0,
+          highlights: form.highlights.map((h) => h.trim()).filter(Boolean),
+          flawDisclosure: form.flawDisclosure.trim() || 'No visible flaws reported',
+          images: compiledImages,
+          createdAt: new Date().toISOString()
+        };
+
+        await onSaveItem(payload);
+        setSavingItem(false);
+        setForm(emptyForm());
+        setSaveMessage(form.id ? 'Listing updated & synced to Supabase.' : 'New item published to Supabase.');
+        setTimeout(() => setSaveMessage(''), 3500);
+      };
+
+      if (!isAuthenticated) {
+        return (
+          <main className="max-w-md mx-auto px-4 sm:px-6 py-20">
+            <div className="bg-white border border-hairline rounded-2xl p-8 text-center shadow-xs">
+              <div className="w-12 h-12 mx-auto rounded-full bg-sageLight text-sageDark flex items-center justify-center mb-4">
+                <Icon.Lock className="w-5 h-5" />
+              </div>
+              <h1 className="font-serif text-3xl text-charcoal">Owner Admin</h1>
+              <p className="mt-1.5 text-sm text-charcoalMuted">
+                Enter the site owner password to upload or manage consignment inventory.
+              </p>
+
+              <form onSubmit={handleLogin} className="mt-6 space-y-3 text-left">
+                <input
+                  type="password"
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="Enter admin password"
+                  autoFocus
+                  className="w-full px-4 py-3 rounded-xl border border-hairline bg-linen/50 text-sm focus:outline-none focus:border-sage"
+                />
+                {authError && <p className="text-xs text-red-600 font-medium">{authError}</p>}
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-xl bg-charcoal hover:bg-sageDark text-white text-sm font-semibold transition-colors"
+                >
+                  Unlock Inventory Manager
+                </button>
+              </form>
+            </div>
+          </main>
+        );
+      }
+
+      return (
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-16 space-y-10">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-sageDark">
+                ReLoved Inventory Console
+              </p>
+              <h1 className="font-serif text-3xl sm:text-4xl text-charcoal">
+                Upload &amp; Manage Consignment
+              </h1>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={onResetDemo}
+                className="px-3.5 py-2 rounded-full border border-hairline bg-white text-xs font-medium text-charcoalMuted hover:text-charcoal transition-colors"
+              >
+                Reset 4 Sample Items
+              </button>
+              <button
+                onClick={handleLogout}
+                className="px-4 py-2 rounded-full bg-charcoal text-white text-xs font-medium hover:bg-sageDark transition-colors"
+              >
+                Lock Admin
+              </button>
+            </div>
+          </div>
+
+          {saveMessage && (
+            <div className="bg-sageLight border border-sage/30 text-sageDark px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2">
+              <Icon.CheckCircle className="w-4 h-4" />
+              {saveMessage}
+            </div>
+          )}
+
+          <section className="bg-white border border-hairline rounded-2xl p-6 sm:p-8">
+            <div className="flex items-center justify-between mb-6 pb-4 border-b border-hairline">
+              <h2 className="font-serif text-2xl text-charcoal">
+                {form.id ? 'Edit Consignment Item' : 'Add New Consignment Item'}
+              </h2>
+              {form.id && (
+                <button
+                  type="button"
+                  onClick={() => setForm(emptyForm())}
+                  className="text-xs font-medium text-charcoalMuted hover:text-charcoal underline"
+                >
+                  Cancel Edit
+                </button>
+              )}
+            </div>
+
+            <form onSubmit={handleFormSubmit} className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-charcoal mb-1.5">Item Status</label>
+                  <select
+                    value={form.status}
+                    onChange={(e) => setForm({ ...form, status: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  >
+                    <option value="available">Available</option>
+                    <option value="sold_example">Sold (Showcase)</option>
+                    <option value="draft">Draft (Hidden)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-charcoal mb-1.5">Category</label>
+                  <select
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  >
+                    {CATEGORIES.filter((c) => c !== 'All').map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-charcoal mb-1.5">Condition Grade</label>
+                  <select
+                    value={form.condition}
+                    onChange={(e) => setForm({ ...form, condition: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  >
+                    {CONDITION_GRADES.map((g) => (
+                      <option key={g} value={g}>{g}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-charcoal mb-1.5">Original Box Included</label>
+                  <select
+                    value={form.originalBox}
+                    onChange={(e) => setForm({ ...form, originalBox: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  >
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-charcoal mb-1.5">Receipt Available</label>
+                  <select
+                    value={form.receiptAvailable}
+                    onChange={(e) => setForm({ ...form, receiptAvailable: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  >
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-charcoal mb-1.5">Malaysian State</label>
+                  <select
+                    value={form.state}
+                    onChange={(e) => setForm({ ...form, state: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  >
+                    {MALAYSIAN_STATES.map((st) => (
+                      <option key={st} value={st}>{st}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-charcoal mb-1.5">Brand *</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.brand}
+                    onChange={(e) => setForm({ ...form, brand: e.target.value })}
+                    placeholder="e.g., Joola, Yonex, Bugaboo"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-charcoal mb-1.5">Model</label>
+                  <input
+                    type="text"
+                    value={form.model}
+                    onChange={(e) => setForm({ ...form, model: e.target.value })}
+                    placeholder="e.g., Astrox 88D Pro"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-charcoal mb-1.5">Estimated Age</label>
+                  <input
+                    type="text"
+                    value={form.estimatedAge}
+                    onChange={(e) => setForm({ ...form, estimatedAge: e.target.value })}
+                    placeholder="e.g., 6 months"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  />
+                </div>
+
+                <div className="sm:col-span-2 lg:col-span-1">
+                  <label className="block text-xs font-semibold text-charcoal mb-1.5">Item Title *</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.title}
+                    onChange={(e) => setForm({ ...form, title: e.target.value })}
+                    placeholder="Full descriptive title"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-charcoal mb-1.5">Selling Price (RM) *</label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={form.price}
+                    onChange={(e) => setForm({ ...form, price: e.target.value })}
+                    placeholder="380"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-charcoal mb-1.5">Original Retail Price (RM)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.originalRetailPrice}
+                    onChange={(e) => setForm({ ...form, originalRetailPrice: e.target.value })}
+                    placeholder="750"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-charcoal mb-2">4 Bullet-Point Highlights</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {form.highlights.map((val, idx) => (
+                    <input
+                      key={idx}
+                      type="text"
+                      value={val}
+                      onChange={(e) => {
+                        const next = [...form.highlights];
+                        next[idx] = e.target.value;
+                        setForm({ ...form, highlights: next });
+                      }}
+                      placeholder={`Highlight #${idx + 1}`}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-charcoal mb-1.5">
+                  Condition &amp; Flaw Disclosure Text
+                </label>
+                <textarea
+                  rows={3}
+                  value={form.flawDisclosure}
+                  onChange={(e) => setForm({ ...form, flawDisclosure: e.target.value })}
+                  placeholder="Describe any scratches, scuffs, or wear honestly (leave blank if no visible flaws reported)."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <label className="text-xs font-semibold text-charcoal">
+                    Product Photos (Up to 10 Upload Slots)
+                  </label>
+                  <span className="text-[11px] text-charcoalMuted">
+                    Slot 1 (Front View) is used as the Storefront card cover
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                  {IMAGE_SLOT_LABELS.map((slotLabel, idx) => {
+                    const currentUrl = form.imageSlots[idx];
+                    return (
+                      <div
+                        key={slotLabel}
+                        className="relative border border-dashed border-hairline rounded-xl bg-linen/50 p-2 flex flex-col items-center justify-between aspect-square overflow-hidden group"
+                      >
+                        <span className="text-[10px] font-semibold text-charcoalMuted text-center leading-tight z-10 bg-white/85 px-1.5 py-0.5 rounded">
+                          {slotLabel}
+                        </span>
+
+                        {currentUrl ? (
+                          <>
+                            <img
+                              src={currentUrl}
+                              alt={slotLabel}
+                              className="absolute inset-0 w-full h-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = [...form.imageSlots];
+                                next[idx] = '';
+                                setForm({ ...form, imageSlots: next });
+                              }}
+                              className="absolute top-1.5 right-1.5 z-20 w-6 h-6 rounded-full bg-charcoal/80 text-white flex items-center justify-center hover:bg-red-600 transition-colors"
+                              title="Remove photo"
+                            >
+                              <Icon.X className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        ) : (
+                          <label className="flex-1 w-full flex flex-col items-center justify-center cursor-pointer text-charcoalMuted hover:text-sageDark transition-colors">
+                            <Icon.Upload className="w-5 h-5 mb-1" />
+                            <span className="text-[11px] font-medium">
+                              {uploadingSlot === idx ? 'Uploading...' : 'Upload'}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => handleFileUpload(idx, e.target.files?.[0])}
+                            />
+                          </label>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={savingItem}
+                  className="px-7 py-3 rounded-xl bg-sage hover:bg-sageDark disabled:opacity-60 text-white font-semibold text-sm transition-colors shadow-xs"
+                >
+                  {savingItem ? 'Saving...' : form.id ? 'Save Changes' : 'Add Item to Inventory'}
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section className="bg-white border border-hairline rounded-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-hairline flex items-center justify-between">
+              <h2 className="font-serif text-2xl text-charcoal">
+                Inventory List ({items.length})
+              </h2>
+              <span className="text-xs text-charcoalMuted">
+                Toggle status between Available &amp; Sold in one click
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-linen/70 border-b border-hairline text-[11px] font-semibold uppercase tracking-wider text-charcoalMuted">
+                    <th className="py-3 px-5">Item</th>
+                    <th className="py-3 px-4">Category</th>
+                    <th className="py-3 px-4">Grade</th>
+                    <th className="py-3 px-4">Price</th>
+                    <th className="py-3 px-4">State</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-hairline">
+                  {items.map((item) => {
+                    const isSold = item.status === 'sold_example';
+                    const isDraft = item.status === 'draft';
+                    return (
+                      <tr key={item.id} className="hover:bg-linen/40 transition-colors">
+                        <td className="py-3.5 px-5">
+                          <div className="flex items-center gap-3 min-w-[220px]">
+                            <img
+                              src={item.images?.[0]?.url}
+                              alt={item.title}
+                              className="w-11 h-11 rounded-lg object-cover border border-hairline shrink-0 bg-linen"
+                            />
+                            <div>
+                              <p className="text-[11px] font-semibold uppercase text-sageDark">{item.brand}</p>
+                              <p className="font-medium text-charcoal line-clamp-1">{item.title}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 text-charcoalMuted whitespace-nowrap">{item.category}</td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">{item.condition}</td>
+                        <td className="py-3.5 px-4 font-semibold whitespace-nowrap">{formatRM(item.price)}</td>
+                        <td className="py-3.5 px-4 text-charcoalMuted whitespace-nowrap">{item.state}</td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <button
+                            onClick={() => onToggleStatus(item.id)}
+                            title="Click to toggle Available / Sold"
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+                              isDraft
+                                ? 'bg-slate-100 text-slateAccent border border-slate-200'
+                                : isSold
+                                ? 'bg-charcoal text-white hover:bg-charcoal/80'
+                                : 'bg-sageLight text-sageDark hover:bg-sage hover:text-white'
+                            }`}
+                          >
+                            {isDraft ? 'Draft (Set Available)' : isSold ? 'Sold · Mark Available' : 'Available · Mark Sold'}
+                          </button>
+                        </td>
+                        <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-2">
+                            <button
+                              onClick={() => handleEditClick(item)}
+                              className="p-2 rounded-lg border border-hairline text-charcoalMuted hover:text-charcoal hover:border-sage transition-colors"
+                              title="Edit item"
+                            >
+                              <Icon.Edit className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => {
+                                if (window.confirm(`Delete "${item.brand} ${item.title}"?`)) {
+                                  onDeleteItem(item.id);
+                                }
+                              }}
+                              className="p-2 rounded-lg border border-hairline text-charcoalMuted hover:text-red-600 hover:border-red-200 transition-colors"
+                              title="Delete item"
+                            >
+                              <Icon.Trash className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      );
+    }
+
+    // ---------------------------------------------------------
+    // SLIDE-OVER CART DRAWER
+    // ---------------------------------------------------------
+    function CartDrawer({ isOpen, onClose, cart, onRemove, onCheckout }) {
+      if (!isOpen) return null;
+      const subtotal = cart.reduce((sum, item) => sum + Number(item.price || 0), 0);
+
+      return (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="fixed inset-0 bg-charcoal/35 backdrop-blur-[1px]" onClick={onClose} />
+          <div className="relative w-full max-w-md bg-linen h-full shadow-2xl flex flex-col border-l border-hairline">
+            <div className="px-6 py-5 bg-white border-b border-hairline flex items-center justify-between">
+              <div>
+                <h2 className="font-serif text-2xl text-charcoal">Your Cart</h2>
+                <p className="text-xs text-charcoalMuted">One-of-a-kind consignment pieces</p>
+              </div>
+              <button onClick={onClose} className="p-2 text-charcoalMuted hover:text-charcoal">
+                <Icon.X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              {cart.length === 0 ? (
+                <div className="text-center py-16">
+                  <Icon.Bag className="w-10 h-10 mx-auto text-charcoalMuted/40 mb-3" />
+                  <p className="text-sm font-medium text-charcoal">Your cart is currently empty</p>
+                  <p className="text-xs text-charcoalMuted mt-1">
+                    Browse our curated listings to reserve an item.
+                  </p>
+                </div>
+              ) : (
+                cart.map((item) => (
+                  <div key={item.id} className="bg-white border border-hairline rounded-xl p-3.5 flex items-center gap-3.5">
+                    <img
+                      src={item.images?.[0]?.url}
+                      alt={item.title}
+                      className="w-16 h-16 rounded-lg object-cover border border-hairline shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[11px] font-semibold uppercase text-sageDark">{item.brand}</p>
+                      <p className="text-sm font-medium text-charcoal truncate">{item.title}</p>
+                      <p className="text-sm font-bold text-charcoal mt-0.5">{formatRM(item.price)}</p>
+                    </div>
+                    <button
+                      onClick={() => onRemove(item.id)}
+                      className="p-1.5 text-charcoalMuted hover:text-red-600 transition-colors"
+                      title="Remove"
+                    >
+                      <Icon.Trash className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {cart.length > 0 && (
+              <div className="p-6 bg-white border-t border-hairline space-y-3">
+                <div className="flex justify-between text-sm">
+                  <span className="text-charcoalMuted">Subtotal ({cart.length} {cart.length === 1 ? 'item' : 'items'})</span>
+                  <span className="font-bold text-charcoal">{formatRM(subtotal)}</span>
+                </div>
+                <button
+                  onClick={onCheckout}
+                  className="w-full py-3.5 rounded-xl bg-sage hover:bg-sageDark text-white font-semibold text-sm transition-colors"
+                >
+                  Proceed to Checkout
+                </button>
+                <button
+                  onClick={onClose}
+                  className="w-full py-2.5 rounded-xl border border-hairline text-xs font-medium text-charcoalMuted hover:text-charcoal"
+                >
+                  Continue Browsing
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // ---------------------------------------------------------
+    // ROOT APP
+    // ---------------------------------------------------------
+    function App() {
+      const [items, setItems] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.ITEMS);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (e) {}
+        return createSeedItems();
+      });
+
+      const [cart, setCart] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.CART);
+          return saved ? JSON.parse(saved) : [];
+        } catch (e) {
+          return [];
+        }
+      });
+
+      const [route, setRoute] = useState(parseHashRoute);
+      const [cartOpen, setCartOpen] = useState(false);
+      const [buyNowItem, setBuyNowItem] = useState(null);
+      const [toast, setToast] = useState('');
+      const [syncStatus, setSyncStatus] = useState('local');
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(items));
+        } catch (e) {
+          console.warn('Storage quota exceeded when saving items.');
+        }
+      }, [items]);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
+        } catch (e) {}
+      }, [cart]);
+
+      useEffect(() => {
+        let cancelled = false;
+
+        async function loadFromSupabase() {
+          const sb = window.supabaseClient;
+          if (!sb) return;
+
+          try {
+            const { data, error } = await sb
+              .from('items')
+              .select('*')
+              .order('created_at', { ascending: false });
+
+            if (error) {
+              console.warn('Supabase items fetch error:', error.message);
+              return;
+            }
+
+            if (cancelled) return;
+            setSyncStatus('connected');
+
+            if (Array.isArray(data) && data.length > 0) {
+              setItems(data.map(mapDbRowToItem));
+            } else {
+              const seed = createSeedItems();
+              await sb.from('items').upsert(seed.map(mapItemToDbRow));
+              if (!cancelled) setItems(seed);
+            }
+          } catch (err) {
+            console.warn('Supabase connection error:', err);
+          }
+        }
+
+        loadFromSupabase();
+        window.addEventListener('supabase-ready', loadFromSupabase);
+        return () => {
+          cancelled = true;
+          window.removeEventListener('supabase-ready', loadFromSupabase);
+        };
+      }, []);
+
+      useEffect(() => {
+        const onHashChange = () => {
+          setRoute(parseHashRoute());
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+        window.addEventListener('hashchange', onHashChange);
+        return () => window.removeEventListener('hashchange', onHashChange);
+      }, []);
+
+      const navigate = (path) => {
+        const target = path.startsWith('/') ? path : '/' + path;
+        if (target !== '/checkout') setBuyNowItem(null);
+        window.location.hash = '#' + target;
+        setRoute(parseHashRoute());
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      const showToast = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(''), 2800);
+      };
+
+      const handleAddToCart = (item) => {
+        if (item.status !== 'available') return;
+        setCart((prev) => (prev.some((c) => c.id === item.id) ? prev : [...prev, item]));
+        showToast(`${item.brand} added to your cart.`);
+      };
+
+      const handleBuyNow = (item) => {
+        if (item.status !== 'available') return;
+        setBuyNowItem(item);
+        window.location.hash = '#/checkout';
+        setRoute({ page: 'checkout' });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      const handleCompleteOrder = async (purchasedIds) => {
+        setItems((prev) =>
+          prev.map((it) => (purchasedIds.includes(it.id) ? { ...it, status: 'sold_example' } : it))
+        );
+        setCart((prev) => prev.filter((c) => !purchasedIds.includes(c.id)));
+        setBuyNowItem(null);
+
+        if (window.supabaseClient && purchasedIds.length > 0) {
+          await window.supabaseClient
+            .from('items')
+            .update({ status: 'sold_example' })
+            .in('id', purchasedIds);
+        }
+      };
+
+      const handleSaveItem = async (itemData) => {
+        setItems((prev) => {
+          const exists = prev.some((i) => i.id === itemData.id);
+          if (exists) {
+            return prev.map((i) => (i.id === itemData.id ? itemData : i));
+          }
+          return [itemData, ...prev];
+        });
+
+        if (window.supabaseClient) {
+          const { error } = await window.supabaseClient
+            .from('items')
+            .upsert(mapItemToDbRow(itemData));
+          if (error) {
+            showToast('Saved locally; check Supabase SQL setup.');
+          }
+        }
+      };
+
+      const handleToggleStatus = async (id) => {
+        const target = items.find((i) => i.id === id);
+        if (!target) return;
+        const nextStatus = target.status === 'available' ? 'sold_example' : 'available';
+
+        setItems((prev) =>
+          prev.map((item) => (item.id === id ? { ...item, status: nextStatus } : item))
+        );
+
+        if (window.supabaseClient) {
+          await window.supabaseClient
+            .from('items')
+            .update({ status: nextStatus })
+            .eq('id', id);
+        }
+      };
+
+      const handleDeleteItem = async (id) => {
+        setItems((prev) => prev.filter((i) => i.id !== id));
+        setCart((prev) => prev.filter((c) => c.id !== id));
+
+        if (window.supabaseClient) {
+          await window.supabaseClient.from('items').delete().eq('id', id);
+        }
+      };
+
+      const handleResetDemo = async () => {
+        const fresh = createSeedItems();
+        setItems(fresh);
+        setCart([]);
+        if (window.supabaseClient) {
+          await window.supabaseClient.from('items').upsert(fresh.map(mapItemToDbRow));
+        }
+        showToast('Demo items restored.');
+      };
+
+      const activeDetailItem = route.page === 'detail' ? items.find((i) => i.id === route.id) : null;
+      const checkoutList = buyNowItem ? [buyNowItem] : cart;
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          <TopBar
+            navigate={navigate}
+            cartCount={cart.length}
+            onOpenCart={() => setCartOpen(true)}
+            currentPage={route.page}
+            syncStatus={syncStatus}
+          />
+
+          <div className="flex-1">
+            {route.page === 'home' && <StorefrontView items={items} navigate={navigate} />}
+            {route.page === 'detail' && (
+              <ProductDetailView
+                item={activeDetailItem}
+                navigate={navigate}
+                cart={cart}
+                onAddToCart={handleAddToCart}
+                onBuyNow={handleBuyNow}
+              />
+            )}
+            {route.page === 'checkout' && (
+              <CheckoutView
+                checkoutItems={checkoutList}
+                navigate={navigate}
+                onCompleteOrder={handleCompleteOrder}
+              />
+            )}
+            {route.page === 'admin' && (
+              <AdminView
+                items={items}
+                onSaveItem={handleSaveItem}
+                onToggleStatus={handleToggleStatus}
+                onDeleteItem={handleDeleteItem}
+                onResetDemo={handleResetDemo}
+              />
+            )}
+          </div>
+
+          <Footer navigate={navigate} />
+
+          <CartDrawer
+            isOpen={cartOpen}
+            onClose={() => setCartOpen(false)}
+            cart={cart}
+            onRemove={(id) => setCart((prev) => prev.filter((c) => c.id !== id))}
+            onCheckout={() => {
+              setCartOpen(false);
+              setBuyNowItem(null);
+              navigate('/checkout');
+            }}
+          />
+
+          {toast && (
+            <div className="fixed bottom-5 right-5 z-50 bg-charcoal text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+              <Icon.CheckCircle className="w-4 h-4 text-sageLight" />
+              <span>{toast}</span>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
