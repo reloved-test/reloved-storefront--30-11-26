@@ -68,7 +68,7 @@
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useEffect, useMemo } = React;
+    const { useState, useEffect, useMemo, useRef } = React;
 
     // ---------------------------------------------------------
     // CONSTANTS & MALAYSIAN DATA
@@ -450,27 +450,53 @@
       return { page: 'home' };
     }
 
-    function compressImageFile(file, rotationDegrees = 0) {
+    function compressImageFile(file, crop = null) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
           const img = new Image();
           img.onload = () => {
             const maxDim = 900;
-            const radians = (rotationDegrees * Math.PI) / 180;
-            const rotatedWidth = Math.abs(img.naturalWidth * Math.cos(radians)) +
-              Math.abs(img.naturalHeight * Math.sin(radians));
-            const rotatedHeight = Math.abs(img.naturalWidth * Math.sin(radians)) +
-              Math.abs(img.naturalHeight * Math.cos(radians));
-            const scale = Math.min(1, maxDim / rotatedWidth, maxDim / rotatedHeight);
             const canvas = document.createElement('canvas');
-            canvas.width = Math.ceil(rotatedWidth * scale);
-            canvas.height = Math.ceil(rotatedHeight * scale);
             const ctx = canvas.getContext('2d');
-            ctx.translate(canvas.width / 2, canvas.height / 2);
-            ctx.rotate(radians);
-            ctx.scale(scale, scale);
-            ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+            if (crop) {
+              const cropSize = Math.min(img.naturalWidth, img.naturalHeight) / crop.zoom;
+              const sourceX = Math.min(
+                Math.max(crop.centerX - cropSize / 2, 0),
+                img.naturalWidth - cropSize
+              );
+              const sourceY = Math.min(
+                Math.max(crop.centerY - cropSize / 2, 0),
+                img.naturalHeight - cropSize
+              );
+              canvas.width = maxDim;
+              canvas.height = maxDim;
+              ctx.drawImage(
+                img,
+                sourceX,
+                sourceY,
+                cropSize,
+                cropSize,
+                0,
+                0,
+                maxDim,
+                maxDim
+              );
+            } else {
+              let { width, height } = img;
+              if (width > maxDim || height > maxDim) {
+                if (width > height) {
+                  height = Math.round((height * maxDim) / width);
+                  width = maxDim;
+                } else {
+                  width = Math.round((width * maxDim) / height);
+                  height = maxDim;
+                }
+              }
+              canvas.width = width;
+              canvas.height = height;
+              ctx.drawImage(img, 0, 0, width, height);
+            }
             resolve(canvas.toDataURL('image/jpeg', 0.82));
           };
           img.onerror = reject;
@@ -1520,6 +1546,7 @@
       const [uploadingSlot, setUploadingSlot] = useState(null);
       const [savingItem, setSavingItem] = useState(false);
       const [pendingCoverImage, setPendingCoverImage] = useState(null);
+      const cropDragRef = useRef(null);
 
       const handleLogin = (e) => {
         e.preventDefault();
@@ -1538,11 +1565,11 @@
         setPasswordInput('');
       };
 
-      const uploadImageForSlot = async (slotIndex, file, rotationDegrees = 0) => {
+      const uploadImageForSlot = async (slotIndex, file, crop = null) => {
         if (!file) return;
         setUploadingSlot(slotIndex);
         try {
-          const compressedDataUrl = await compressImageFile(file, rotationDegrees);
+          const compressedDataUrl = await compressImageFile(file, crop);
           const hostedUrl = await uploadImageToSupabase(compressedDataUrl, slotIndex);
           setForm((prev) => {
             const nextSlots = [...prev.imageSlots];
@@ -1566,7 +1593,11 @@
           setPendingCoverImage({
             file,
             previewUrl: URL.createObjectURL(file),
-            rotation: 0
+            width: 0,
+            height: 0,
+            centerX: 0,
+            centerY: 0,
+            zoom: 1
           });
           return;
         }
@@ -1578,7 +1609,11 @@
         const uploaded = await uploadImageForSlot(
           0,
           pendingCoverImage.file,
-          pendingCoverImage.rotation
+          {
+            centerX: pendingCoverImage.centerX,
+            centerY: pendingCoverImage.centerY,
+            zoom: pendingCoverImage.zoom
+          }
         );
         if (uploaded) {
           URL.revokeObjectURL(pendingCoverImage.previewUrl);
@@ -1590,6 +1625,52 @@
         if (!pendingCoverImage || uploadingSlot === 0) return;
         URL.revokeObjectURL(pendingCoverImage.previewUrl);
         setPendingCoverImage(null);
+      };
+
+      const handleCropPointerDown = (event) => {
+        if (!pendingCoverImage?.width || uploadingSlot === 0) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        cropDragRef.current = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          centerX: pendingCoverImage.centerX,
+          centerY: pendingCoverImage.centerY,
+          viewportSize: bounds.width
+        };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      };
+
+      const handleCropPointerMove = (event) => {
+        const drag = cropDragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        setPendingCoverImage((prev) => {
+          if (!prev?.width) return prev;
+          const cropSize = Math.min(prev.width, prev.height) / prev.zoom;
+          const centerX = drag.centerX -
+            ((event.clientX - drag.startX) * cropSize) / drag.viewportSize;
+          const centerY = drag.centerY -
+            ((event.clientY - drag.startY) * cropSize) / drag.viewportSize;
+          return {
+            ...prev,
+            centerX: Math.min(Math.max(centerX, cropSize / 2), prev.width - cropSize / 2),
+            centerY: Math.min(Math.max(centerY, cropSize / 2), prev.height - cropSize / 2)
+          };
+        });
+      };
+
+      const handleCropZoomChange = (event) => {
+        const zoom = Number(event.target.value);
+        setPendingCoverImage((prev) => {
+          if (!prev?.width) return prev;
+          const cropSize = Math.min(prev.width, prev.height) / zoom;
+          return {
+            ...prev,
+            zoom,
+            centerX: Math.min(Math.max(prev.centerX, cropSize / 2), prev.width - cropSize / 2),
+            centerY: Math.min(Math.max(prev.centerY, cropSize / 2), prev.height - cropSize / 2)
+          };
+        });
       };
 
       const handleEditClick = (item) => {
@@ -1928,7 +2009,7 @@
                     Product Photos (Up to 10 Upload Slots)
                   </label>
                   <span className="text-[11px] text-charcoalMuted">
-                    Slot 1 (Front View) is the cover; adjust its angle before upload
+                    Slot 1 (Front View) is the cover; crop it before upload
                   </span>
                 </div>
 
@@ -2097,44 +2178,88 @@
           {pendingCoverImage && (
             <div className="fixed inset-0 z-[90] flex items-center justify-center bg-charcoal/50 p-4">
               <div className="w-full max-w-lg rounded-2xl bg-white p-5 sm:p-6 shadow-2xl">
-                <h2 className="font-serif text-2xl text-charcoal">Adjust Cover Angle</h2>
+                <h2 className="font-serif text-2xl text-charcoal">Crop Cover Image</h2>
                 <p className="mt-1 text-sm text-charcoalMuted">
-                  Rotate the photo to straighten it. The full image will be kept.
+                  Drag the photo to position it in the square, or zoom in for a tighter crop.
                 </p>
-                <div className="mt-5 h-64 rounded-xl bg-linen flex items-center justify-center overflow-hidden">
+                <div
+                  className="relative mt-5 mx-auto w-full max-w-[360px] aspect-square rounded-xl bg-linen overflow-hidden cursor-move touch-none"
+                  onPointerDown={handleCropPointerDown}
+                  onPointerMove={handleCropPointerMove}
+                  onPointerUp={() => { cropDragRef.current = null; }}
+                  onPointerCancel={() => { cropDragRef.current = null; }}
+                >
                   <img
                     src={pendingCoverImage.previewUrl}
-                    alt="Cover photo rotation preview"
-                    className="max-w-[60%] max-h-[60%] object-contain transition-transform duration-100"
-                    style={{ transform: `rotate(${pendingCoverImage.rotation}deg)` }}
+                    alt="Cover photo crop preview"
+                    draggable="false"
+                    onLoad={(e) => {
+                      const { naturalWidth, naturalHeight } = e.currentTarget;
+                      setPendingCoverImage((prev) => prev ? ({
+                        ...prev,
+                        width: naturalWidth,
+                        height: naturalHeight,
+                        centerX: naturalWidth / 2,
+                        centerY: naturalHeight / 2
+                      }) : prev);
+                    }}
+                    className="absolute max-w-none max-h-none select-none pointer-events-none"
+                    style={pendingCoverImage.width ? (() => {
+                      const cropSize = Math.min(
+                        pendingCoverImage.width,
+                        pendingCoverImage.height
+                      ) / pendingCoverImage.zoom;
+                      const imageScale = 100 / cropSize;
+                      return {
+                        width: `${pendingCoverImage.width * imageScale}%`,
+                        height: `${pendingCoverImage.height * imageScale}%`,
+                        left: `${50 - pendingCoverImage.centerX * imageScale}%`,
+                        top: `${50 - pendingCoverImage.centerY * imageScale}%`
+                      };
+                    })() : { width: '100%', height: '100%', objectFit: 'contain', opacity: 0 }}
                   />
+                  {!pendingCoverImage.width && (
+                    <span className="absolute inset-0 flex items-center justify-center text-sm text-charcoalMuted">
+                      Loading preview...
+                    </span>
+                  )}
                 </div>
                 <div className="mt-5">
                   <div className="flex items-center justify-between mb-2">
-                    <label htmlFor="cover-rotation" className="text-sm font-medium text-charcoal">
-                      Rotation angle
+                    <label htmlFor="cover-zoom" className="text-sm font-medium text-charcoal">
+                      Zoom
                     </label>
                     <span className="text-sm tabular-nums text-charcoalMuted">
-                      {pendingCoverImage.rotation}°
+                      {pendingCoverImage.zoom.toFixed(2)}×
                     </span>
                   </div>
                   <input
-                    id="cover-rotation"
+                    id="cover-zoom"
                     type="range"
-                    min="-180"
-                    max="180"
-                    step="1"
-                    value={pendingCoverImage.rotation}
-                    onChange={(e) => {
-                      const rotation = Number(e.target.value);
-                      setPendingCoverImage((prev) => ({ ...prev, rotation }));
-                    }}
+                    min="1"
+                    max="4"
+                    step="0.01"
+                    value={pendingCoverImage.zoom}
+                    onChange={handleCropZoomChange}
+                    disabled={!pendingCoverImage.width || uploadingSlot === 0}
                     className="w-full accent-[#687A6F]"
                   />
-                  <div className="flex justify-between text-[11px] text-charcoalMuted">
-                    <span>-180°</span>
-                    <span>0°</span>
-                    <span>180°</span>
+                  <div className="flex justify-between items-center text-[11px] text-charcoalMuted">
+                    <span>Full image</span>
+                    <button
+                      type="button"
+                      onClick={() => setPendingCoverImage((prev) => prev ? ({
+                        ...prev,
+                        zoom: 1,
+                        centerX: prev.width / 2,
+                        centerY: prev.height / 2
+                      }) : prev)}
+                      disabled={!pendingCoverImage.width || uploadingSlot === 0}
+                      className="underline underline-offset-2 disabled:opacity-50"
+                    >
+                      Reset crop
+                    </button>
+                    <span>Zoom in</span>
                   </div>
                 </div>
                 <div className="mt-6 flex justify-end gap-3">
@@ -2152,7 +2277,7 @@
                     disabled={uploadingSlot === 0}
                     className="px-5 py-2.5 rounded-xl bg-sage hover:bg-sageDark text-sm font-semibold text-white disabled:opacity-60"
                   >
-                    {uploadingSlot === 0 ? 'Uploading...' : 'Apply & Upload Cover'}
+                    {uploadingSlot === 0 ? 'Uploading...' : 'Apply Crop & Upload'}
                   </button>
                 </div>
               </div>
