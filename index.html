@@ -2070,10 +2070,8 @@
           setAuthError('The sign-in service is unavailable. Please try again later.');
           return;
         }
-        const redirectTo = `${window.location.origin}${window.location.pathname}#/admin`;
         const { error } = await sb.auth.signInWithOtp({
-          email: ADMIN_EMAIL,
-          options: { emailRedirectTo: redirectTo }
+          email: ADMIN_EMAIL
         });
         if (error) setAuthError(`Could not send sign-in link: ${error.message}`);
         else setLoginSent(true);
