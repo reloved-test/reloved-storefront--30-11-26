@@ -1,6 +1,6 @@
 -- Run this in the Supabase SQL Editor before publishing the seller workflow
 -- and again after changing the owner email below.
--- Enable Email OTP sign-in and add the deployed site URL to Auth redirect URLs.
+-- Admin data policies require the owner to complete password + TOTP MFA (aal2).
 
 create table if not exists public.seller_submissions (
   id uuid primary key default gen_random_uuid(),
@@ -33,15 +33,24 @@ create policy seller_submissions_owner_read
   on public.seller_submissions
   for select
   to authenticated
-  using ((auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com');
+  using (
+    (auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com'
+    and (auth.jwt() ->> 'aal') = 'aal2'
+  );
 
 drop policy if exists seller_submissions_owner_review on public.seller_submissions;
 create policy seller_submissions_owner_review
   on public.seller_submissions
   for update
   to authenticated
-  using ((auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com')
-  with check ((auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com');
+  using (
+    (auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com'
+    and (auth.jwt() ->> 'aal') = 'aal2'
+  )
+  with check (
+    (auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com'
+    and (auth.jwt() ->> 'aal') = 'aal2'
+  );
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('seller-submissions', 'seller-submissions', false, 10485760, array['image/jpeg'])
@@ -72,6 +81,7 @@ create policy seller_photos_owner_read
   using (
     bucket_id = 'seller-submissions'
     and (auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com'
+    and (auth.jwt() ->> 'aal') = 'aal2'
   );
 
 drop policy if exists product_images_owner_read on storage.objects;
@@ -82,6 +92,7 @@ create policy product_images_owner_read
   using (
     bucket_id = 'product-images'
     and (auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com'
+    and (auth.jwt() ->> 'aal') = 'aal2'
   );
 
 drop policy if exists product_images_owner_insert on storage.objects;
@@ -92,6 +103,7 @@ create policy product_images_owner_insert
   with check (
     bucket_id = 'product-images'
     and (auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com'
+    and (auth.jwt() ->> 'aal') = 'aal2'
   );
 
 drop policy if exists product_images_owner_update on storage.objects;
@@ -102,10 +114,12 @@ create policy product_images_owner_update
   using (
     bucket_id = 'product-images'
     and (auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com'
+    and (auth.jwt() ->> 'aal') = 'aal2'
   )
   with check (
     bucket_id = 'product-images'
     and (auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com'
+    and (auth.jwt() ->> 'aal') = 'aal2'
   );
 
 drop policy if exists items_owner_manage on public.items;
@@ -113,5 +127,11 @@ create policy items_owner_manage
   on public.items
   for all
   to authenticated
-  using ((auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com')
-  with check ((auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com');
+  using (
+    (auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com'
+    and (auth.jwt() ->> 'aal') = 'aal2'
+  )
+  with check (
+    (auth.jwt() ->> 'email') = 'justcuties.jc@gmail.com'
+    and (auth.jwt() ->> 'aal') = 'aal2'
+  );
