@@ -49,12 +49,21 @@
     .hero-headline {
       animation: headline-enter 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
     }
+    .home-headline-shine {
+      animation:
+        headline-enter 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both,
+        headline-soft-shine 1600ms ease-out 250ms both;
+    }
     .font-display {
       font-family: 'Instrument Serif', Georgia, serif;
     }
     @keyframes headline-enter {
       from { opacity: 0; transform: translateY(14px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes headline-soft-shine {
+      0%, 100% { text-shadow: 0 0 0 rgba(82, 98, 88, 0); }
+      38% { text-shadow: 0 0 22px rgba(82, 98, 88, 0.28); }
     }
     .home-orb {
       animation: home-orb-drift 14s ease-in-out infinite alternate;
@@ -64,7 +73,7 @@
       to { transform: translate3d(14px, -10px, 0) scale(1.04); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .hero-headline, .home-orb { animation: none; }
+      .hero-headline, .home-headline-shine, .home-orb { animation: none; }
     }
   </style>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -743,7 +752,7 @@
               <p className="hero-headline text-[10px] sm:text-xs uppercase tracking-[0.3em] text-sageDark">
                 Considered goods, ready for their next chapter
               </p>
-              <h1 className="hero-headline font-sans mt-7 text-4xl font-semibold sm:text-6xl lg:text-7xl leading-tight tracking-tight text-charcoalMuted">
+              <h1 className="home-headline-shine font-sans mt-7 text-4xl font-semibold sm:text-6xl lg:text-7xl leading-tight tracking-tight text-charcoalMuted">
                 Give Good Things
                 <br />
                 A Second Life
@@ -782,7 +791,7 @@
       return (
         <main className="max-w-4xl mx-auto px-6 sm:px-8 py-20 sm:py-28">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sageDark">About Us</p>
-          <h1 className="font-sans mt-3 text-xl font-semibold sm:text-3xl lg:text-4xl leading-tight tracking-tight text-charcoalMuted">Good things deserve another go</h1>
+          <h1 className="font-sans mt-3 text-xl font-semibold sm:text-3xl lg:text-4xl leading-tight tracking-normal text-charcoalMuted">Good things deserve another go</h1>
           <p className="mt-7 max-w-3xl text-base sm:text-lg leading-relaxed text-charcoalMuted">
             ReLoved brings quality pre-loved gear together with people who will enjoy it next. We make secondhand shopping feel considered, with thoughtful curation and clear notes about each item's condition.
           </p>
@@ -817,7 +826,7 @@
       return (
         <main className="max-w-4xl mx-auto px-6 sm:px-8 py-20 sm:py-28">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sageDark">Contact Us</p>
-          <h1 className="font-sans mt-3 text-xl font-semibold sm:text-3xl lg:text-4xl leading-tight tracking-tight text-charcoalMuted">We'd love to hear from you</h1>
+          <h1 className="font-sans mt-3 text-xl font-semibold sm:text-3xl lg:text-4xl leading-tight tracking-normal text-charcoalMuted">We'd love to hear from you</h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-charcoalMuted">
             Questions about a listing, an order, or selling with ReLoved? Reach out and we'll be happy to help.
           </p>
@@ -1767,7 +1776,7 @@
         <main className="max-w-6xl mx-auto px-6 sm:px-8 py-16 sm:py-20">
           <div className="max-w-3xl">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sageDark">Sell with ReLoved</p>
-            <h1 className="font-sans mt-3 text-xl font-semibold sm:text-3xl lg:text-4xl leading-tight tracking-tight text-charcoalMuted">Give your good things a next chapter</h1>
+            <h1 className="font-sans mt-3 text-xl font-semibold sm:text-3xl lg:text-4xl leading-tight tracking-normal text-charcoalMuted">Give your good things a next chapter</h1>
             <p className="mt-5 text-base leading-relaxed text-charcoalMuted">
               Share the details and photos of your item. Our team will review your submission before it appears in the shop.
             </p>
@@ -1775,12 +1784,13 @@
 
           <div className="mt-10 grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
             <aside className="h-fit rounded-2xl bg-sageLight/70 p-6 sm:p-8">
-              <h2 className="font-display text-3xl text-charcoal">How it works</h2>
+              <h2 className="font-sans text-xl sm:text-2xl font-semibold text-charcoal">How it works</h2>
               <ol className="mt-6 space-y-5">
                 {[
                   ['01', 'Tell us about it', 'Add the item details, condition, asking price, and clear photos.'],
                   ['02', 'Our team reviews', 'Your listing stays private while we check the details.'],
-                  ['03', 'Get it ready for its next home', 'If approved, your item is published in the shop for buyers to discover.']
+                  ['03', 'Get it ready for its next home', 'If approved, your item is published in the shop for buyers to discover.'],
+                  ['04', 'Payment protection', 'Buyer payment is held securely and released 48 hours after delivery, giving them time to inspect their purchase.']
                 ].map(([number, title, description]) => (
                   <li key={number} className="flex gap-4">
                     <span className="font-display text-2xl text-sageDark">{number}</span>
@@ -1802,7 +1812,7 @@
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-sageLight text-sageDark">
                     <Icon.CheckCircle className="h-6 w-6" />
                   </div>
-                  <h2 className="font-display mt-5 text-3xl text-charcoal">Thank you for sharing</h2>
+                  <h2 className="font-sans mt-5 text-xl sm:text-2xl font-semibold text-charcoal">Thank you for sharing</h2>
                   <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-charcoalMuted">
                     Your listing is with our team for review. It won't appear in the shop unless it is approved.
                   </p>
@@ -1812,7 +1822,7 @@
                 </div>
               ) : (
                 <>
-                  <h2 className="font-display text-3xl text-charcoal">Submit an item</h2>
+                  <h2 className="font-sans text-xl sm:text-2xl font-semibold text-charcoal">Submit an item</h2>
                   <p className="mt-1 text-sm text-charcoalMuted">Fields marked * are required.</p>
                   <form onSubmit={handleSubmit} className="mt-6 space-y-6">
                     <fieldset className="space-y-4">
