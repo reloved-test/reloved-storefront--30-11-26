@@ -2144,8 +2144,8 @@
                               isDraft
                                 ? 'bg-slate-100 text-slateAccent border border-slate-200'
                                 : isSold
-                                ? 'bg-charcoal text-white hover:bg-charcoal/80'
-                                : 'bg-sageLight text-sageDark hover:bg-sage hover:text-white'
+                                  ? 'bg-rose-600 text-white border border-rose-700 hover:bg-rose-700'
+                                  : 'bg-emerald-600 text-white border border-emerald-700 hover:bg-emerald-700'
                             }`}
                           >
                             {isDraft ? 'Draft (Set Available)' : isSold ? 'Sold · Mark Available' : 'Available · Mark Sold'}
@@ -2376,9 +2376,10 @@
               </button>
               <button
                 type="button"
-                onClick={onClose}
-                className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-xl"
+                onClick={(event) => { event.stopPropagation(); onClose(); }}
+                className="w-10 h-10 rounded-full bg-white text-charcoal hover:bg-sageLight ring-2 ring-white/60 text-xl font-bold shadow-lg transition-colors"
                 aria-label="Close image viewer"
+                title="Close image viewer"
               >
                 ×
               </button>
