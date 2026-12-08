@@ -795,18 +795,34 @@
         <main className="max-w-4xl mx-auto px-6 sm:px-8 py-20 sm:py-28">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sageDark">About Us</p>
           <h1 className="font-sans mt-3 text-xl font-semibold sm:text-3xl lg:text-4xl leading-tight tracking-normal text-charcoalMuted">Good things deserve another go</h1>
-          <p className="mt-7 max-w-3xl text-base sm:text-lg leading-relaxed text-charcoalMuted">
-            Hi, we’re SC and Justin. If you love minimalism and organizing your home, you probably know the feeling: tidying up a space and realizing you have working, well-made things you no longer use—yet throwing them away feels all wrong. To us, what feels like clutter in one home can easily be a treasure in another.
-          </p>
-          <p className="mt-5 max-w-3xl text-base sm:text-lg leading-relaxed text-charcoalMuted">
-            We’ve experienced that on both sides. Years ago in Japan, SC spotted a Yoshi plushie in a claw machine and couldn’t win it. Back home in Malaysia, searching online led to someone rehoming theirs—and that Yoshi has been a cherished treasure ever since.
-          </p>
-          <p className="mt-5 max-w-3xl text-base sm:text-lg leading-relaxed text-charcoalMuted">
-            Over the years, we also spent plenty of time listing items on local secondhand marketplaces. Along the way, we learned that good secondhand takes real effort: capturing clear photos, talking openly through any wear and tear, and making sure a buyer is genuinely comfortable with the details before a deal happens.
-          </p>
-          <p className="mt-5 max-w-3xl text-base sm:text-lg leading-relaxed text-charcoalMuted">
-            <strong className="font-semibold text-charcoal">Reloved</strong> is our way of putting those lessons into practice—creating a calmer, more honest space to help quality pre-loved gear find its next home, with clear condition notes and zero guesswork.
-          </p>
+          <div className="mt-8 grid items-start gap-8 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-10">
+            <figure className="md:sticky md:top-28">
+              <div className="overflow-hidden rounded-2xl">
+                <img
+                  src="assets/sc-yoshi-plushie.png"
+                  alt="Green Yoshi plushie sitting on a table"
+                  className="w-full max-h-[34rem] scale-[1.02] object-cover object-center"
+                />
+              </div>
+              <figcaption className="mt-3 text-sm leading-relaxed text-charcoalMuted">
+                SC’s secondhand Yoshi plushie—tracked down online in Malaysia after missing it in a Japan claw machine.
+              </figcaption>
+            </figure>
+            <div className="text-base sm:text-lg leading-relaxed text-charcoalMuted">
+              <p>
+                Hi, we’re SC and Justin. If you love minimalism and organizing your home, you probably know the feeling: tidying up a space and realizing you have working, well-made things you no longer use—yet throwing them away feels all wrong. To us, what feels like clutter in one home can easily be a treasure in another.
+              </p>
+              <p className="mt-5">
+                We’ve experienced that on both sides. Years ago in Japan, SC spotted a Yoshi plushie in a claw machine and couldn’t win it. Back home in Malaysia, searching online led to someone rehoming theirs—and that Yoshi has been a cherished treasure ever since.
+              </p>
+              <p className="mt-5">
+                Over the years, we also spent plenty of time listing items on local secondhand marketplaces. Along the way, we learned that good secondhand takes real effort: capturing clear photos, talking openly through any wear and tear, and making sure a buyer is genuinely comfortable with the details before a deal happens.
+              </p>
+              <p className="mt-5">
+                <strong className="font-semibold text-charcoal">Reloved</strong> is our way of putting those lessons into practice—creating a calmer, more honest space to help quality pre-loved gear find its next home, with clear condition notes and zero guesswork.
+              </p>
+            </div>
+          </div>
         </main>
       );
     }
