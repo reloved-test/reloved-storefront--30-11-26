@@ -684,7 +684,7 @@
               aria-label="ReLoved home"
               className="text-left group focus:outline-none self-start"
             >
-              <img src="assets/reloved-logo.png" alt="" className="h-12 sm:h-16 w-auto max-w-[50vw] object-contain transition-opacity group-hover:opacity-80" />
+              <img src="assets/reloved-logo.png?v=2" alt="" className="h-12 sm:h-16 w-auto max-w-[50vw] object-contain transition-opacity group-hover:opacity-80" />
             </button>
 
             <div className="order-1 flex items-center justify-between gap-3 md:order-3">
@@ -714,7 +714,7 @@
                   onClick={() => navigate(path)}
                   aria-current={activePage === page ? 'page' : undefined}
                   className={`shrink-0 px-3 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors ${
-                    activePage === page
+                    activePage === page && page !== 'home'
                       ? 'bg-sageLight text-sageDark'
                       : 'text-charcoalMuted hover:bg-white hover:text-charcoal'
                   }`}
@@ -733,7 +733,7 @@
         <footer className="mt-20 border-t border-hairline bg-white/60">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 text-xs text-charcoalMuted">
             <div>
-              <img src="assets/reloved-logo.png" alt="ReLoved" className="h-12 w-auto max-w-[65vw] object-contain" />
+              <img src="assets/reloved-logo.png?v=2" alt="ReLoved" className="h-12 w-auto max-w-[65vw] object-contain" />
               <p className="mt-1">Thoughtfully curated pre-loved finds.</p>
             </div>
             <div className="flex items-center gap-6">
@@ -781,7 +781,7 @@
           <section id="welcome" className="scroll-mt-24 bg-linen px-6 py-24 sm:py-32">
             <div className="max-w-4xl mx-auto text-center">
               <p className="text-base sm:text-lg uppercase tracking-[0.24em] text-sageDark">Welcome to</p>
-              <img src="assets/reloved-logo.png" alt="ReLoved" className="mx-auto mt-3 h-auto w-[80vw] max-w-full object-contain sm:w-[26rem] lg:w-[38rem]" />
+              <img src="assets/reloved-logo.png?v=2" alt="ReLoved" className="mx-auto mt-3 h-auto w-[80vw] max-w-full object-contain sm:w-[26rem] lg:w-[38rem]" />
               <p className="max-w-2xl mx-auto mt-8 text-base sm:text-lg leading-relaxed text-charcoalMuted">
                 Helping quality pre-loved gear find its next home—curated with care, clear condition notes, and no guesswork.
               </p>
