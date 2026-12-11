@@ -1,0 +1,23 @@
+[functions.submit-listing]
+verify_jwt = false
+
+[functions.seller-order]
+verify_jwt = false
+
+[functions.buyer-order]
+verify_jwt = false
+
+[functions.checkout-rates]
+verify_jwt = false
+
+[functions.poll-easyparcel]
+verify_jwt = false
+
+[functions.admin-release-payout]
+verify_jwt = true
+
+[functions.admin-easyparcel-wallet]
+verify_jwt = true
+
+[functions.admin-update-weight-adjustment]
+verify_jwt = true

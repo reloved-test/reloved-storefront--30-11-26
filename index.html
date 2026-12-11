@@ -76,6 +76,7 @@
       .hero-headline, .home-headline-shine, .home-orb { animation: none; }
     }
   </style>
+  <script src="/whatsapp-config.js"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
@@ -106,6 +107,53 @@
 
     const STORAGE_BUCKET = 'product-images';
     const ADMIN_EMAIL = 'justcuties.jc@gmail.com';
+    const makeWhatsAppUrl = (message) =>
+      `https://wa.me/${window.RELOVED_CONFIG.WHATSAPP_BUSINESS_NUMBER}?text=${encodeURIComponent(message)}`;
+    const generalWhatsAppMessage = `Hi ${window.RELOVED_CONFIG.BRAND_NAME}! I have a question about buying or selling an item.`;
+
+    function WhatsAppFloatingButton({ message, page }) {
+      const [hidden, setHidden] = useState(false);
+
+      useEffect(() => {
+        const mobile = window.matchMedia('(max-width: 640px)').matches;
+        if (!mobile) {
+          setHidden(false);
+          return;
+        }
+        const targets = document.querySelectorAll('[data-whatsapp-primary-action]');
+        if (!targets.length || !('IntersectionObserver' in window)) {
+          setHidden(false);
+          return;
+        }
+        const observer = new IntersectionObserver((entries) => {
+          setHidden(entries.some((entry) => entry.isIntersecting));
+        }, { threshold: 0.1 });
+        targets.forEach((target) => observer.observe(target));
+        return () => observer.disconnect();
+      }, [page]);
+
+      if (hidden) return null;
+      return (
+        <a
+          href={makeWhatsAppUrl(message)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Chat with us on WhatsApp"
+          title="Chat with us"
+          className="group fixed bottom-6 right-6 z-[999] inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#128C7E]"
+          style={{ bottom: 24, right: 24, zIndex: 999 }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 32 32" className="h-8 w-8" fill="none">
+            <path fill="currentColor" d="M16 3.2a12.45 12.45 0 0 0-10.7 18.8L3.6 28.4l6.6-1.7A12.6 12.6 0 1 0 16 3.2Z" />
+            <path fill="#25D366" d="M16 5.5a10.2 10.2 0 0 0-8.7 15.5l.4.7-1 3.7 3.8-1 .7.4A10.2 10.2 0 1 0 16 5.5Z" />
+            <path fill="#fff" d="M12.1 10.3c-.3-.7-.6-.7-.9-.7h-.8c-.3 0-.7.1-1 .5-.4.4-1.3 1.3-1.3 3.1s1.3 3.5 1.5 3.7c.2.3 2.5 4 6.1 5.4 3 .1 3.6 0 4.2-.3.7-.3 2.1-1 2.4-2 .3-1 .3-1.8.2-2-.1-.2-.3-.3-.7-.5l-2.4-1.1c-.3-.1-.6-.2-.8.2-.3.4-.9 1.1-1.1 1.3-.2.2-.4.3-.8.1-.4-.2-1.5-.6-2.8-1.8-1-.9-1.7-2-1.9-2.4-.2-.4 0-.6.2-.8l.6-.7c.2-.2.3-.4.4-.6.1-.2 0-.5 0-.7l-1.1-2.7Z" />
+          </svg>
+          <span className="pointer-events-none absolute right-16 whitespace-nowrap rounded-lg bg-charcoal px-3 py-2 text-xs font-semibold text-white opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            Chat with us
+          </span>
+        </a>
+      );
+    }
 
     const CATEGORIES = ['All', 'Sports & Fitness', 'Home & Coffee', 'Gadgets', 'Lifestyle'];
 
@@ -128,19 +176,6 @@
       'Sarawak',
       'Selangor',
       'Terengganu'
-    ];
-
-    const FPX_BANKS = [
-      'Maybank2u',
-      'CIMB Clicks',
-      'Public Bank (PBe)',
-      'RHB Now',
-      'Hong Leong Connect',
-      'AmOnline',
-      'Bank Islam',
-      'OCBC Online',
-      'HSBC Malaysia',
-      'UOB Personal Internet Banking'
     ];
 
     const IMAGE_SLOT_LABELS = [
@@ -455,6 +490,13 @@
       return 'RM ' + num.toLocaleString('en-MY');
     }
 
+    function commissionRateForPrice(price) {
+      const value = Number(price);
+      if (value >= 600) return 0.10;
+      if (value >= 300) return 0.12;
+      return 0.15;
+    }
+
     function getStatusBadgeInfo(status, condition) {
       if (status === 'sold_example') {
         return { text: 'Sold', isSold: true };
@@ -736,10 +778,12 @@
               <img src="assets/reloved-logo.png?v=2" alt="ReLoved" className="h-12 w-auto max-w-[65vw] object-contain" />
               <p className="mt-1">Thoughtfully curated pre-loved finds.</p>
             </div>
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <button onClick={() => navigate('/shop')} className="hover:text-charcoal transition-colors">Shop</button>
               <button onClick={() => navigate('/contact')} className="hover:text-charcoal transition-colors">Contact Us</button>
               <button onClick={() => navigate('/admin')} className="hover:text-charcoal transition-colors">Admin</button>
+              <a href={makeWhatsAppUrl(generalWhatsAppMessage)} target="_blank" rel="noopener noreferrer" className="hover:text-charcoal transition-colors">WhatsApp</a>
+              <a href="https://www.instagram.com/reloved.jc/" target="_blank" rel="noopener noreferrer" className="hover:text-charcoal transition-colors">@reloved.jc</a>
             </div>
           </div>
         </footer>
@@ -844,8 +888,10 @@
         },
         {
           label: 'WhatsApp',
-          detail: '+60 12-345 6789',
-          IconComponent: Icon.WhatsApp
+          detail: '+6012-4298917',
+          href: makeWhatsAppUrl(generalWhatsAppMessage),
+          IconComponent: Icon.WhatsApp,
+          external: true
         },
         {
           label: 'Instagram',
@@ -1232,12 +1278,21 @@
                     </button>
                     <button
                       onClick={() => onBuyNow(item)}
+                      data-whatsapp-primary-action
                       className="py-3.5 px-6 rounded-xl bg-sage hover:bg-sageDark text-white font-semibold text-sm transition-colors shadow-xs"
                     >
                       Buy Now
                     </button>
                   </div>
                 )}
+                <a
+                  href={makeWhatsAppUrl(`Hi ${window.RELOVED_CONFIG.BRAND_NAME}! I'm interested in ${item.title} (${formatRM(item.price)}) Listing ${item.id}: ${window.location.href}. Could you share more details?`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex text-sm font-semibold text-sageDark underline underline-offset-4 hover:text-charcoal"
+                >
+                  Ask about this item on WhatsApp
+                </a>
               </div>
 
               <div
@@ -1288,8 +1343,8 @@
                       <Icon.Shield className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="text-xs font-semibold text-charcoal">1. Reserve &amp; Pay Securely</p>
-                      <p className="text-[11px] text-charcoalMuted mt-0.5">Funds held safely in ReLoved escrow.</p>
+                      <p className="text-xs font-semibold text-charcoal">1. Hosted Checkout (Coming Soon)</p>
+                      <p className="text-[11px] text-charcoalMuted mt-0.5">Payment protection will be available when hosted checkout is enabled.</p>
                     </div>
                   </div>
                   <div className="flex sm:flex-col items-start gap-3 sm:gap-2">
@@ -1297,7 +1352,7 @@
                       <Icon.Truck className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="text-xs font-semibold text-charcoal">2. Seller Ships Within 48h</p>
+                      <p className="text-xs font-semibold text-charcoal">2. Seller Ships Within 48h of Payment</p>
                       <p className="text-[11px] text-charcoalMuted mt-0.5">Tracked courier across Malaysia.</p>
                     </div>
                   </div>
@@ -1306,7 +1361,7 @@
                       <Icon.CheckCircle className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="text-xs font-semibold text-charcoal">3. Payout Released After Delivery in 48h</p>
+                      <p className="text-xs font-semibold text-charcoal">3. 48-Hour Inspection After Delivery</p>
                       <p className="text-[11px] text-charcoalMuted mt-0.5">Inspect &amp; verify condition upon arrival.</p>
                     </div>
                   </div>
@@ -1321,128 +1376,83 @@
     // ---------------------------------------------------------
     // CHECKOUT PAGE (/checkout)
     // ---------------------------------------------------------
-    function CheckoutView({ checkoutItems, navigate, onCompleteOrder }) {
+    function CheckoutView({ checkoutItems, navigate }) {
       const [form, setForm] = useState({
         name: '',
+        email: '',
         addressLine1: '',
         addressLine2: '',
+        city: '',
         postcode: '',
         state: 'Selangor',
-        contactNumber: '',
-        paymentMethod: 'FPX',
-        fpxBank: FPX_BANKS[0],
-        cardNumber: '',
-        cardExpiry: '',
-        cardCvv: ''
+        contactNumber: ''
       });
       const [error, setError] = useState('');
       const [submitting, setSubmitting] = useState(false);
-      const [orderSuccess, setOrderSuccess] = useState(null);
+      const [shippingFee, setShippingFee] = useState(null);
+      const [shippingQuoteStatus, setShippingQuoteStatus] = useState('Enter a 5-digit postcode to get a live EasyParcel rate.');
+      const [shippingCourier, setShippingCourier] = useState('');
 
       const subtotal = checkoutItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
-      const shippingFee = checkoutItems.length > 0 ? 15 : 0;
-      const total = subtotal + shippingFee;
+      const total = subtotal + Number(shippingFee || 0);
+
+      useEffect(() => {
+        let cancelled = false;
+        const item = checkoutItems.length === 1 ? checkoutItems[0] : null;
+        const listingId = item?.id?.startsWith('seller-') ? item.id.slice('seller-'.length) : '';
+        if (!item || !/^[0-9a-f-]{36}$/i.test(listingId) || !/^\d{5}$/.test(form.postcode)) {
+          setShippingFee(null);
+          setShippingCourier('');
+          setShippingQuoteStatus(
+            checkoutItems.length > 1
+              ? 'Checkout currently supports one parcel per order.'
+              : 'Enter a 5-digit postcode to get a live EasyParcel rate.'
+          );
+          return () => { cancelled = true; };
+        }
+
+        setShippingFee(null);
+        setShippingCourier('');
+        setShippingQuoteStatus('Getting live EasyParcel rates…');
+        const timer = window.setTimeout(async () => {
+          try {
+            const { data, error: quoteError } = await window.supabaseClient.functions.invoke('checkout-rates', {
+              body: { listingId, deliveryPostcode: form.postcode, deliveryState: form.state }
+            });
+            if (quoteError) throw new Error(quoteError.message);
+            if (data?.error) throw new Error(data.error);
+            if (!cancelled) {
+              setShippingFee(Number(data.shippingFee));
+              setShippingCourier(data.courierName || '');
+              setShippingQuoteStatus(data.courierName ? `Live quote · ${data.courierName}` : 'Seller-paid shipping');
+            }
+          } catch (quoteError) {
+            if (!cancelled) {
+              setShippingFee(null);
+              setShippingQuoteStatus(quoteError.message || 'Could not retrieve a live shipping quote.');
+            }
+          }
+        }, 300);
+        return () => {
+          cancelled = true;
+          window.clearTimeout(timer);
+        };
+      }, [checkoutItems, form.postcode, form.state]);
 
       const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
 
-        if (!form.name.trim() || !form.addressLine1.trim() || !form.postcode.trim() || !form.contactNumber.trim()) {
-          setError('Please complete your name, address, postcode, and contact number.');
+        if (!form.name.trim() || !form.email.trim() || !form.addressLine1.trim() || !form.postcode.trim() || !form.contactNumber.trim()) {
+          setError('Please complete your name, email, address, postcode, and contact number.');
           return;
         }
         if (!/^\d{5}$/.test(form.postcode.trim())) {
           setError('Please enter a valid 5-digit Malaysian postcode.');
           return;
         }
-        if (form.paymentMethod === 'Card') {
-          const digits = form.cardNumber.replace(/\s+/g, '');
-          if (digits.length < 12 || !form.cardExpiry.trim() || !form.cardCvv.trim()) {
-            setError('Please enter valid Card Payment details.');
-            return;
-          }
-        }
-
-        setSubmitting(true);
-        const orderRef = 'RL-' + Math.floor(100000 + Math.random() * 900000);
-        const paymentLabel = form.paymentMethod === 'FPX' ? `FPX (${form.fpxBank})` : 'Card Payment';
-
-        const orderRecord = {
-          order_ref: orderRef,
-          buyer_name: form.name.trim(),
-          address_line_1: form.addressLine1.trim(),
-          address_line_2: form.addressLine2.trim(),
-          postcode: form.postcode.trim(),
-          state: form.state,
-          contact_number: form.contactNumber.trim(),
-          payment_method: paymentLabel,
-          subtotal,
-          shipping_fee: shippingFee,
-          total,
-          item_ids: checkoutItems.map((i) => i.id)
-        };
-
-        try {
-          if (window.supabaseClient) {
-            await window.supabaseClient.from('orders').insert(orderRecord);
-          }
-        } catch (err) {
-          console.warn('Could not write order to Supabase:', err);
-        }
-
-        await onCompleteOrder(checkoutItems.map((i) => i.id));
-        setSubmitting(false);
-        setOrderSuccess({
-          orderRef,
-          buyerName: form.name,
-          state: form.state,
-          paymentMethod: paymentLabel,
-          total,
-          items: checkoutItems
-        });
+        setError('Checkout is not enabled yet. Billplz hosted payments and live EasyParcel quotes must be configured before any order can be placed.');
       };
-
-      if (orderSuccess) {
-        return (
-          <main className="max-w-2xl mx-auto px-4 sm:px-6 py-14">
-            <div className="bg-white border border-hairline rounded-2xl p-8 sm:p-10 text-center">
-              <div className="w-14 h-14 mx-auto rounded-full bg-sageLight text-sageDark flex items-center justify-center">
-                <Icon.CheckCircle className="w-7 h-7" />
-              </div>
-              <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-sageDark">
-                Payment Reserved in Escrow
-              </p>
-              <h1 className="mt-1 font-serif text-3xl sm:text-4xl text-charcoal">
-                Thank you, {orderSuccess.buyerName}
-              </h1>
-              <p className="mt-2 text-sm text-charcoalMuted">
-                Order <span className="font-semibold text-charcoal">{orderSuccess.orderRef}</span> via{' '}
-                {orderSuccess.paymentMethod} is confirmed. The seller will ship to {orderSuccess.state} within 48 hours.
-              </p>
-
-              <div className="mt-6 bg-linen rounded-xl p-4 text-left border border-hairline space-y-2 text-sm">
-                {orderSuccess.items.map((it) => (
-                  <div key={it.id} className="flex justify-between gap-4">
-                    <span className="text-charcoal">{it.brand} {it.title}</span>
-                    <span className="font-semibold text-charcoal shrink-0">{formatRM(it.price)}</span>
-                  </div>
-                ))}
-                <div className="pt-2 border-t border-hairline flex justify-between font-bold text-charcoal">
-                  <span>Total Paid</span>
-                  <span>{formatRM(orderSuccess.total)}</span>
-                </div>
-              </div>
-
-              <button
-                onClick={() => navigate('/shop')}
-                className="mt-7 px-6 py-3 rounded-full bg-charcoal text-white text-sm font-semibold hover:bg-sageDark transition-colors"
-              >
-                Continue Exploring ReLoved
-              </button>
-            </div>
-          </main>
-        );
-      }
 
       if (checkoutItems.length === 0) {
         return (
@@ -1491,6 +1501,17 @@
                 </div>
 
                 <div>
+                  <label className="block text-xs font-medium text-charcoal mb-1.5">Email *</label>
+                  <input
+                    type="email"
+                    required
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                  />
+                </div>
+
+                <div>
                   <label className="block text-xs font-medium text-charcoal mb-1.5">Address Line 1 *</label>
                   <input
                     type="text"
@@ -1514,6 +1535,16 @@
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-charcoal mb-1.5">City *</label>
+                    <input
+                      type="text"
+                      required
+                      value={form.city}
+                      onChange={(e) => setForm({ ...form, city: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
+                    />
+                  </div>
                   <div>
                     <label className="block text-xs font-medium text-charcoal mb-1.5">Postcode *</label>
                     <input
@@ -1555,98 +1586,14 @@
 
               <div className="bg-white border border-hairline rounded-2xl p-6 space-y-4">
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-charcoalMuted">
-                  2. Payment Method
+                  2. Secure payment
                 </h2>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setForm({ ...form, paymentMethod: 'FPX' })}
-                    className={`p-4 rounded-xl border text-left flex items-center gap-3 transition-all ${
-                      form.paymentMethod === 'FPX'
-                        ? 'border-sage bg-sageLight/60 ring-2 ring-sage/20'
-                        : 'border-hairline hover:border-charcoalMuted/50'
-                    }`}
-                  >
-                    <Icon.Bank className="w-5 h-5 text-sageDark shrink-0" />
-                    <div>
-                      <p className="text-sm font-semibold text-charcoal">FPX Online Banking</p>
-                      <p className="text-[11px] text-charcoalMuted">Maybank2u, CIMB, Public Bank &amp; more</p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setForm({ ...form, paymentMethod: 'Card' })}
-                    className={`p-4 rounded-xl border text-left flex items-center gap-3 transition-all ${
-                      form.paymentMethod === 'Card'
-                        ? 'border-sage bg-sageLight/60 ring-2 ring-sage/20'
-                        : 'border-hairline hover:border-charcoalMuted/50'
-                    }`}
-                  >
-                    <Icon.CreditCard className="w-5 h-5 text-sageDark shrink-0" />
-                    <div>
-                      <p className="text-sm font-semibold text-charcoal">Card Payment</p>
-                      <p className="text-[11px] text-charcoalMuted">Visa / Mastercard Debit or Credit</p>
-                    </div>
-                  </button>
-                </div>
-
-                {form.paymentMethod === 'FPX' ? (
-                  <div className="pt-2">
-                    <label className="block text-xs font-medium text-charcoal mb-1.5">Select Malaysian Bank</label>
-                    <select
-                      value={form.fpxBank}
-                      onChange={(e) => setForm({ ...form, fpxBank: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
-                    >
-                      {FPX_BANKS.map((bank) => (
-                        <option key={bank} value={bank}>{bank}</option>
-                      ))}
-                    </select>
-                  </div>
-                ) : (
-                  <div className="pt-2 space-y-3">
-                    <div>
-                      <label className="block text-xs font-medium text-charcoal mb-1.5">Card Number</label>
-                      <input
-                        type="text"
-                        maxLength={19}
-                        value={form.cardNumber}
-                        onChange={(e) => setForm({ ...form, cardNumber: e.target.value })}
-                        placeholder="4242 4242 4242 4242"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-medium text-charcoal mb-1.5">Expiry (MM/YY)</label>
-                        <input
-                          type="text"
-                          maxLength={5}
-                          value={form.cardExpiry}
-                          onChange={(e) => setForm({ ...form, cardExpiry: e.target.value })}
-                          placeholder="08/29"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-charcoal mb-1.5">CVV</label>
-                        <input
-                          type="password"
-                          maxLength={4}
-                          value={form.cardCvv}
-                          onChange={(e) => setForm({ ...form, cardCvv: e.target.value })}
-                          placeholder="123"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-linen/40 text-sm focus:outline-none focus:border-sage"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-
+                <p className="text-sm leading-relaxed text-charcoalMuted">
+                  Billplz hosted FPX checkout is not connected yet. ReLoved does not collect or store card details.
+                  No order will be marked paid or sold until the gateway confirms payment.
+                </p>
                 {error && (
-                  <p className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                  <p role="alert" className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
                     {error}
                   </p>
                 )}
@@ -1682,25 +1629,26 @@
                   <span>{formatRM(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-charcoalMuted">
-                  <span>Insured Courier (Malaysia)</span>
-                  <span>{formatRM(shippingFee)}</span>
+                  <span>EasyParcel shipping</span>
+                  <span>{shippingFee === null ? shippingQuoteStatus : formatRM(shippingFee)}</span>
                 </div>
                 <div className="pt-2 border-t border-hairline flex justify-between text-base font-bold text-charcoal">
-                  <span>Total</span>
-                  <span>{formatRM(total)}</span>
+                  <span>{shippingFee === null ? 'Item subtotal' : 'Total'}</span>
+                  <span>{formatRM(shippingFee === null ? subtotal : total)}</span>
                 </div>
+                {shippingCourier && <p className="text-[11px] text-charcoalMuted">{shippingCourier} selected from the current EasyParcel rates.</p>}
               </div>
 
               <button
                 type="submit"
-                disabled={submitting}
+                disabled
                 className="w-full py-3.5 px-6 rounded-xl bg-sage hover:bg-sageDark disabled:opacity-60 text-white font-semibold text-sm transition-colors shadow-xs"
               >
-                {submitting ? 'Processing...' : `Proceed to ${form.paymentMethod === 'FPX' ? 'FPX' : 'Card'} Payment (${formatRM(total)})`}
+                {submitting ? 'Processing...' : 'Secure checkout coming soon'}
               </button>
 
               <p className="text-[11px] text-center text-charcoalMuted">
-                Protected by ReLoved Escrow · Payout released 48h after delivery.
+                Checkout is unavailable until Billplz and EasyParcel are configured.
               </p>
             </div>
           </form>
@@ -1713,9 +1661,20 @@
         sellerName: '',
         sellerEmail: '',
         sellerPhone: '',
+        bankName: '',
+        bankAccountHolder: '',
+        bankAccountNumber: '',
         category: CATEGORIES[1],
         condition: CONDITION_GRADES[1],
         state: MALAYSIAN_STATES[14],
+        pickupAddress: '',
+        pickupCity: '',
+        pickupPostcode: '',
+        weightTier: 'small',
+        preferredCourier: 'auto',
+        shippingPayer: 'buyer',
+        eastMalaysiaSurcharge: false,
+        shippingWeightAgreed: false,
         brand: '',
         model: '',
         title: '',
@@ -1731,6 +1690,15 @@
       const [submitting, setSubmitting] = useState(false);
       const [error, setError] = useState('');
       const [submitted, setSubmitted] = useState(false);
+      const [sellerToken, setSellerToken] = useState('');
+      const commissionRate = commissionRateForPrice(form.price);
+      const netPayout = Number(form.price || 0) * (1 - commissionRate);
+      const postageEstimate = {
+        small: [8, 18],
+        medium: [10, 25],
+        large: [15, 40],
+        extra_large: [25, 65]
+      }[form.weightTier];
 
       const handleSubmit = async (event) => {
         event.preventDefault();
@@ -1741,6 +1709,19 @@
         }
         if (photos.length === 0 || photos.length > IMAGE_SLOT_LABELS.length) {
           setError('Please add between 1 and 10 product photos.');
+          return;
+        }
+        const price = Number(form.price);
+        if (!Number.isFinite(price) || price < 100 || price > 1000) {
+          setError('Asking price must be between RM 100 and RM 1,000.');
+          return;
+        }
+        if (!/^\d{5}$/.test(form.pickupPostcode)) {
+          setError('Enter a valid 5-digit pickup postcode.');
+          return;
+        }
+        if (!form.shippingWeightAgreed) {
+          setError('Please agree to the declared-weight adjustment policy.');
           return;
         }
         const oversizedPhoto = photos.find((photo) => photo.size > 8 * 1024 * 1024);
@@ -1777,23 +1758,41 @@
             model: form.model.trim(),
             title: form.title.trim(),
             estimatedAge: form.estimatedAge.trim(),
-            price: Number(form.price),
+            price,
             originalRetailPrice: Number(form.originalRetailPrice) || 0,
             originalBox: form.originalBox,
             receiptAvailable: form.receiptAvailable,
             highlights: [],
             flawDisclosure: form.flawDisclosure.trim() || 'No visible flaws reported'
           };
-          const { error: submitError } = await sb.from('seller_submissions').insert({
-            seller_name: form.sellerName.trim(),
-            seller_email: form.sellerEmail.trim(),
-            seller_phone: form.sellerPhone.trim(),
-            listing,
-            image_paths: imagePaths,
-            status: 'pending_review'
+          const { data: result, error: submitError } = await sb.functions.invoke('submit-listing', {
+            body: {
+              seller: {
+                name: form.sellerName.trim(),
+                email: form.sellerEmail.trim(),
+                phone: form.sellerPhone.trim(),
+                bankName: form.bankName.trim(),
+                bankAccountHolder: form.bankAccountHolder.trim(),
+                bankAccountNumber: form.bankAccountNumber.trim()
+              },
+              listing,
+              shipping: {
+                pickupAddress: form.pickupAddress.trim(),
+                pickupCity: form.pickupCity.trim(),
+                pickupPostcode: form.pickupPostcode,
+                weightTier: form.weightTier,
+                preferredCourier: form.preferredCourier,
+                payer: form.shippingPayer,
+                eastMalaysiaSurcharge: form.eastMalaysiaSurcharge,
+                weightAgreement: form.shippingWeightAgreed
+              },
+              imagePaths
+            }
           });
           if (submitError) throw new Error(`Could not submit your listing: ${submitError.message}`);
+          if (!result?.sellerToken) throw new Error('The submission service did not return your private seller link.');
 
+          setSellerToken(result.sellerToken);
           setSubmitted(true);
           setForm(emptyForm);
           setPhotos([]);
@@ -1822,7 +1821,7 @@
                   ['01', 'Tell us about it', 'Add the item details, condition, asking price, and clear photos.'],
                   ['02', 'Our team reviews', 'Your listing stays private while we check the details.'],
                   ['03', 'Get it ready for its next home', 'If approved, your item is published in the shop for buyers to discover.'],
-                  ['04', 'Payment protection', 'Buyer payment is held securely and released 48 hours after delivery, giving them time to inspect their purchase.']
+                  ['04', 'Payment protection', 'Hosted payment and delayed payout will be enabled once the payment provider is connected.']
                 ].map(([number, title, description]) => (
                   <li key={number} className="flex gap-4">
                     <span className="font-display text-2xl text-sageDark">{number}</span>
@@ -1834,7 +1833,7 @@
                 ))}
               </ol>
               <p className="mt-7 border-t border-sage/20 pt-5 text-sm text-charcoalMuted">
-                Need help? <a className="font-semibold text-sageDark underline underline-offset-4" href="mailto:justcuties.jc@gmail.com">Email us</a> or send a WhatsApp message to <span className="font-semibold text-sageDark">+60 12-345 6789</span>.
+                Need help? <a className="font-semibold text-sageDark underline underline-offset-4" href="mailto:justcuties.jc@gmail.com">Email us</a> or send a WhatsApp message to <a className="font-semibold text-sageDark underline underline-offset-4" href={makeWhatsAppUrl(`Hi ${window.RELOVED_CONFIG.BRAND_NAME}! I need help submitting my item listing or checking shipping/commission details.`)} target="_blank" rel="noopener noreferrer">+6012-4298917</a>.
               </p>
             </aside>
 
@@ -1847,6 +1846,17 @@
                   <h2 className="font-sans mt-5 text-xl sm:text-2xl font-semibold text-charcoal">Thank you for sharing</h2>
                   <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-charcoalMuted">
                     Your listing is with our team for review. It won't appear in the shop unless it is approved.
+                  </p>
+                  {sellerToken && (
+                    <a
+                      href={`/seller-order.html?token=${encodeURIComponent(sellerToken)}`}
+                      className="mt-5 inline-flex rounded-full bg-charcoal px-5 py-3 text-sm font-semibold text-white hover:bg-sageDark"
+                    >
+                      Open your private seller status link
+                    </a>
+                  )}
+                  <p className="mx-auto mt-3 max-w-md text-xs text-charcoalMuted">
+                    Save this private link. Anyone with it can view this listing's status.
                   </p>
                   <button onClick={() => setSubmitted(false)} className="mt-6 text-sm font-semibold text-sageDark underline underline-offset-4">
                     Submit another item
@@ -1868,6 +1878,21 @@
                         </label>
                         <label className="text-xs font-semibold text-charcoal sm:col-span-2">Phone number *
                           <input required type="tel" maxLength={30} value={form.sellerPhone} onChange={(event) => setForm({ ...form, sellerPhone: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
+                        </label>
+                      </div>
+                    </fieldset>
+
+                    <fieldset className="space-y-4 border-t border-hairline pt-5">
+                      <legend className="text-sm font-semibold text-charcoal">DuitNow / FPX payout details</legend>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <label className="text-xs font-semibold text-charcoal">Bank name *
+                          <input required maxLength={100} value={form.bankName} onChange={(event) => setForm({ ...form, bankName: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
+                        </label>
+                        <label className="text-xs font-semibold text-charcoal">Account holder name *
+                          <input required maxLength={150} value={form.bankAccountHolder} onChange={(event) => setForm({ ...form, bankAccountHolder: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
+                        </label>
+                        <label className="text-xs font-semibold text-charcoal sm:col-span-2">Bank account number *
+                          <input required type="text" inputMode="numeric" maxLength={40} value={form.bankAccountNumber} onChange={(event) => setForm({ ...form, bankAccountNumber: event.target.value.replace(/[^\d-]/g, '') })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
                         </label>
                       </div>
                     </fieldset>
@@ -1903,7 +1928,7 @@
                           <input maxLength={60} value={form.estimatedAge} onChange={(event) => setForm({ ...form, estimatedAge: event.target.value })} placeholder="e.g. 6 months" className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
                         </label>
                         <label className="text-xs font-semibold text-charcoal">Asking price (RM) *
-                          <input required type="number" min="1" step="1" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
+                          <input required type="number" min="100" max="1000" step="1" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
                         </label>
                         <label className="text-xs font-semibold text-charcoal">Original retail price (RM)
                           <input type="number" min="0" step="1" value={form.originalRetailPrice} onChange={(event) => setForm({ ...form, originalRetailPrice: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
@@ -1919,8 +1944,68 @@
                           </select>
                         </label>
                       </div>
+                      <div className="rounded-xl border border-sage/20 bg-sageLight/50 p-4 text-sm">
+                        <p className="font-semibold text-charcoal">Estimated seller payout</p>
+                        <p className="mt-1 text-charcoalMuted">
+                          {formatRM(form.price)} buyer item price · {(commissionRate * 100).toFixed(0)}% commission ·
+                          {' '}estimated net {formatRM(netPayout)}
+                        </p>
+                        <p className="mt-1 text-xs text-charcoalMuted">Shipping and any courier weight adjustment are accounted for in the final payout.</p>
+                      </div>
                       <label className="block text-xs font-semibold text-charcoal">Condition notes and flaws
                         <textarea rows={3} maxLength={1500} value={form.flawDisclosure} onChange={(event) => setForm({ ...form, flawDisclosure: event.target.value })} placeholder="Please describe wear, scratches, or other details honestly." className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
+                      </label>
+                    </fieldset>
+
+                    <fieldset className="space-y-4 border-t border-hairline pt-5">
+                      <legend className="text-sm font-semibold text-charcoal">Shipping details</legend>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <label className="text-xs font-semibold text-charcoal sm:col-span-2">Pickup street address *
+                          <input required maxLength={240} value={form.pickupAddress} onChange={(event) => setForm({ ...form, pickupAddress: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
+                        </label>
+                        <label className="text-xs font-semibold text-charcoal">Pickup city *
+                          <input required maxLength={100} value={form.pickupCity} onChange={(event) => setForm({ ...form, pickupCity: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
+                        </label>
+                        <label className="text-xs font-semibold text-charcoal">Pickup postcode *
+                          <input required inputMode="numeric" maxLength={5} value={form.pickupPostcode} onChange={(event) => setForm({ ...form, pickupPostcode: event.target.value.replace(/\D/g, '') })} placeholder="e.g. 47500" className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
+                        </label>
+                        <label className="text-xs font-semibold text-charcoal">Parcel weight tier *
+                          <select required value={form.weightTier} onChange={(event) => setForm({ ...form, weightTier: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline bg-white px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage">
+                            <option value="small">Small · up to 1 kg</option>
+                            <option value="medium">Medium · 1–3 kg</option>
+                            <option value="large">Large · 3–5 kg</option>
+                            <option value="extra_large">Extra Large · 5–10 kg</option>
+                          </select>
+                        </label>
+                        <label className="text-xs font-semibold text-charcoal">Preferred courier *
+                          <select required value={form.preferredCourier} onChange={(event) => setForm({ ...form, preferredCourier: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline bg-white px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage">
+                            <option value="auto">Auto-select cheapest</option>
+                            <option>J&amp;T Express</option><option>Pos Laju</option><option>Ninja Van</option><option>DHL eCommerce</option>
+                          </select>
+                        </label>
+                        <label className="text-xs font-semibold text-charcoal">Who pays shipping? *
+                          <select required value={form.shippingPayer} onChange={(event) => setForm({ ...form, shippingPayer: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline bg-white px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage">
+                            <option value="buyer">Buyer Pays Shipping</option>
+                            <option value="seller">Free Shipping (Seller Pays)</option>
+                          </select>
+                        </label>
+                      </div>
+                      {form.shippingPayer === 'seller' && (
+                        <label className="flex items-start gap-2 text-xs text-charcoalMuted">
+                          <input type="checkbox" checked={form.eastMalaysiaSurcharge} onChange={(event) => setForm({ ...form, eastMalaysiaSurcharge: event.target.checked })} className="mt-0.5 accent-[#687A6F]" />
+                          Apply a flat RM 12 surcharge to East Malaysia / Sabah &amp; Sarawak deliveries.
+                        </label>
+                      )}
+                      <div className="rounded-xl border border-hairline bg-linen/60 p-4 text-sm">
+                        <p className="font-semibold text-charcoal">Indicative postage preview</p>
+                        <p className="mt-1 text-charcoalMuted">
+                          West Malaysia: {formatRM(postageEstimate[0])}–{formatRM(postageEstimate[1])} · East Malaysia: {formatRM(postageEstimate[0] + 8)}–{formatRM(postageEstimate[1] + 20)}
+                        </p>
+                        <p className="mt-1 text-xs text-charcoalMuted">Estimate only; the checkout uses a live EasyParcel quote for the buyer's postcode.</p>
+                      </div>
+                      <label className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-950">
+                        <input required type="checkbox" checked={form.shippingWeightAgreed} onChange={(event) => setForm({ ...form, shippingWeightAgreed: event.target.checked })} className="mt-0.5 accent-[#687A6F]" />
+                        I agree that if actual or volumetric courier weight exceeds my declared tier, the extra postage difference will be deducted from my final payout.
                       </label>
                     </fieldset>
 
@@ -1935,7 +2020,7 @@
                     </label>
 
                     {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-                    <button type="submit" disabled={submitting} className="w-full rounded-xl bg-sage px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-sageDark disabled:cursor-not-allowed disabled:opacity-60">
+                    <button type="submit" disabled={submitting} data-whatsapp-primary-action className="w-full rounded-xl bg-sage px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-sageDark disabled:cursor-not-allowed disabled:opacity-60">
                       {submitting ? 'Submitting your listing…' : 'Send for review'}
                     </button>
                     <p className="text-center text-xs leading-relaxed text-charcoalMuted">
@@ -1966,6 +2051,11 @@
       const [pendingSubmissions, setPendingSubmissions] = useState([]);
       const [reviewError, setReviewError] = useState('');
       const [reviewingSubmission, setReviewingSubmission] = useState(null);
+      const [adminOrders, setAdminOrders] = useState([]);
+      const [orderError, setOrderError] = useState('');
+      const [releasingPayout, setReleasingPayout] = useState(null);
+      const [easyParcelWallet, setEasyParcelWallet] = useState(null);
+      const [walletError, setWalletError] = useState('');
 
       const processAuthSession = async (session) => {
         if (!session) {
@@ -2039,18 +2129,29 @@
         let cancelled = false;
         const loadSubmissions = async () => {
           setReviewError('');
-          const { data, error } = await window.supabaseClient
-            .from('seller_submissions')
-            .select('*')
-            .eq('status', 'pending_review')
-            .order('created_at', { ascending: true });
+          const [listingResult, legacyResult] = await Promise.all([
+            window.supabaseClient
+              .from('listings')
+              .select('id,seller_name,seller_email,seller_phone,listing,image_paths,status,created_at,price,weight_tier,preferred_courier,shipping_payer,seller_postcode')
+              .eq('status', 'pending_review')
+              .order('created_at', { ascending: true }),
+            window.supabaseClient
+              .from('seller_submissions')
+              .select('id,seller_name,seller_email,seller_phone,listing,image_paths,status,created_at')
+              .eq('status', 'pending_review')
+              .order('created_at', { ascending: true })
+          ]);
           if (cancelled) return;
-          if (error) {
-            setReviewError(`Could not load seller submissions: ${error.message}`);
+          if (listingResult.error || legacyResult.error) {
+            setReviewError(`Could not load seller submissions: ${listingResult.error?.message || legacyResult.error?.message}`);
             return;
           }
           try {
-            const submissionsWithPhotos = await Promise.all((data || []).map(async (submission) => {
+            const submissions = [
+              ...(listingResult.data || []).map((submission) => ({ ...submission, source: 'listings' })),
+              ...(legacyResult.data || []).map((submission) => ({ ...submission, source: 'seller_submissions' }))
+            ];
+            const submissionsWithPhotos = await Promise.all(submissions.map(async (submission) => {
               const photos = await Promise.all((submission.image_paths || []).map(async (path) => {
                 const { data: signedPhoto, error: signedUrlError } = await window.supabaseClient
                   .storage.from('seller-submissions').createSignedUrl(path, 3600);
@@ -2067,6 +2168,88 @@
         loadSubmissions();
         return () => { cancelled = true; };
       }, [adminSession]);
+
+      useEffect(() => {
+        if (!adminSession || !window.supabaseClient) {
+          setAdminOrders([]);
+          setEasyParcelWallet(null);
+          return;
+        }
+        let cancelled = false;
+        const loadOrders = async () => {
+          setOrderError('');
+          const { data, error } = await window.supabaseClient
+            .from('orders')
+            .select('id,order_ref,status,item_price,commission_fee,shipping_payer,shipping_fee,actual_postage,courier_weight_adjustment,final_payout,tracking_number,created_at,delivered_at,payout_transfer_reference,listing:listings(title,seller_name,bank_name,bank_account_holder,bank_account_number)')
+            .order('created_at', { ascending: false });
+          if (cancelled) return;
+          if (error) {
+            setOrderError(`Could not load orders: ${error.message}`);
+            return;
+          }
+          setAdminOrders(data || []);
+        };
+        loadOrders();
+        return () => { cancelled = true; };
+      }, [adminSession]);
+
+      useEffect(() => {
+        if (!adminSession || !window.supabaseClient) return;
+        let cancelled = false;
+        const loadWallet = async () => {
+          setWalletError('');
+          const { data, error } = await window.supabaseClient.functions.invoke('admin-easyparcel-wallet');
+          if (cancelled) return;
+          if (error || data?.error) {
+            setEasyParcelWallet(null);
+            setWalletError(data?.error || error.message);
+            return;
+          }
+          setEasyParcelWallet(Number(data.balance));
+        };
+        loadWallet();
+        return () => { cancelled = true; };
+      }, [adminSession]);
+
+      const handleReleasePayout = async (order) => {
+        const transferReference = window.prompt('Enter the DuitNow / FPX transfer reference:');
+        if (!transferReference?.trim()) return;
+        setReleasingPayout(order.id);
+        setOrderError('');
+        try {
+          const { data, error } = await window.supabaseClient.functions.invoke('admin-release-payout', {
+            body: { orderId: order.id, transferReference: transferReference.trim() }
+          });
+          if (error) throw new Error(error.message);
+          if (!data?.order) throw new Error(data?.error || 'Could not record this payout.');
+          setAdminOrders((previous) => previous.map((entry) => entry.id === order.id ? { ...entry, ...data.order } : entry));
+        } catch (error) {
+          setOrderError(error.message || 'Could not record this payout.');
+        } finally {
+          setReleasingPayout(null);
+        }
+      };
+
+      const handleWeightAdjustment = async (order) => {
+        const input = window.prompt('Enter the extra courier charge to deduct from the seller payout (RM):', String(order.courier_weight_adjustment || 0));
+        if (input === null) return;
+        const adjustment = Number(input);
+        if (!Number.isFinite(adjustment) || adjustment < 0) {
+          setOrderError('Enter a non-negative courier adjustment amount.');
+          return;
+        }
+        setOrderError('');
+        try {
+          const { data, error } = await window.supabaseClient.functions.invoke('admin-update-weight-adjustment', {
+            body: { orderId: order.id, adjustment }
+          });
+          if (error) throw new Error(error.message);
+          if (!data?.order) throw new Error(data?.error || 'Could not record the courier adjustment.');
+          setAdminOrders((previous) => previous.map((entry) => entry.id === order.id ? { ...entry, ...data.order } : entry));
+        } catch (error) {
+          setOrderError(error.message || 'Could not record the courier adjustment.');
+        }
+      };
 
       const emptyForm = () => ({
         id: null,
@@ -2512,6 +2695,11 @@
                           <p className="text-lg font-bold text-charcoal">{formatRM(submission.listing.price)}</p>
                         </div>
                         <p className="mt-3 text-sm leading-relaxed text-charcoalMuted">{submission.listing.flawDisclosure}</p>
+                        {submission.weight_tier && (
+                          <p className="mt-2 text-xs text-charcoalMuted">
+                            {submission.weight_tier.replace('_', ' ')} · {submission.preferred_courier === 'auto' ? 'cheapest available courier' : submission.preferred_courier} · {submission.shipping_payer === 'seller' ? 'seller pays postage' : 'buyer pays postage'} · pickup {submission.seller_postcode}
+                          </p>
+                        )}
                         <div className="mt-4 rounded-lg bg-linen px-4 py-3 text-sm">
                           <p className="font-semibold text-charcoal">{submission.seller_name}</p>
                           <p className="mt-1 text-charcoalMuted">
@@ -2540,6 +2728,71 @@
                     </div>
                   </article>
                 ))}
+              </div>
+            )}
+          </section>
+
+          <section className="bg-white border border-hairline rounded-2xl p-6 sm:p-8">
+            <div className="flex items-end justify-between gap-4 border-b border-hairline pb-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sageDark">Fulfilment &amp; payouts</p>
+                <h2 className="font-sans mt-1 text-xl sm:text-2xl font-semibold text-charcoal">Order monitor</h2>
+              </div>
+              <span className="text-xs text-charcoalMuted">{adminOrders.length} orders</span>
+            </div>
+            <p className="mt-4 rounded-lg bg-linen px-4 py-3 text-xs text-charcoalMuted">
+              EasyParcel prepaid wallet: {easyParcelWallet === null ? (walletError ? `unavailable (${walletError})` : 'checking…') : formatRM(easyParcelWallet)}. Carrier tracking is synchronized by the scheduled Edge Function.
+            </p>
+            {orderError && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{orderError}</p>}
+            {adminOrders.length === 0 ? (
+              <p className="py-8 text-center text-sm text-charcoalMuted">No orders have been recorded.</p>
+            ) : (
+              <div className="mt-5 space-y-4">
+                {adminOrders.map((order) => {
+                  const listing = Array.isArray(order.listing) ? order.listing[0] : order.listing;
+                  return (
+                    <article key={order.id} className="rounded-xl border border-hairline p-4">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                          <h3 className="font-semibold text-charcoal">{listing?.title || 'Consignment item'}</h3>
+                          <p className="mt-1 text-xs text-charcoalMuted">Order {order.order_ref} · {order.status.replaceAll('_', ' ')}</p>
+                          {order.tracking_number && <p className="mt-1 text-xs text-charcoalMuted">Tracking: {order.tracking_number}</p>}
+                          <p className="mt-1 text-xs text-charcoalMuted">
+                            Commission {formatRM(order.commission_fee)} · actual postage {order.actual_postage == null ? 'not recorded' : formatRM(order.actual_postage)} · weight adjustment {formatRM(order.courier_weight_adjustment)}
+                          </p>
+                          {order.status === 'completed' && listing && (
+                            <p className="mt-2 text-xs text-charcoalMuted">
+                              Payout to {listing.bank_name}, {listing.bank_account_holder} · account {listing.bank_account_number}
+                            </p>
+                          )}
+                          {['shipped', 'delivered', 'completed'].includes(order.status) && (
+                            <button
+                              onClick={() => handleWeightAdjustment(order)}
+                              className="mt-2 text-xs font-semibold text-sageDark underline"
+                            >
+                              Record courier weight adjustment
+                            </button>
+                          )}
+                          {order.payout_transfer_reference && <p className="mt-1 text-xs text-charcoalMuted">Transfer reference: {order.payout_transfer_reference}</p>}
+                        </div>
+                        <div className="flex flex-col items-start gap-2 sm:items-end">
+                          <strong className="text-sm text-charcoal">
+                            {order.final_payout == null ? 'Payout pending' : formatRM(order.final_payout)}
+                          </strong>
+                          {order.status === 'completed' && (
+                            <button
+                              onClick={() => handleReleasePayout(order)}
+                              disabled={releasingPayout === order.id}
+                              className="rounded-full bg-sage px-4 py-2 text-xs font-semibold text-white hover:bg-sageDark disabled:opacity-60"
+                            >
+                              {releasingPayout === order.id ? 'Recording…' : 'Mark bank transfer sent'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             )}
           </section>
@@ -3385,21 +3638,6 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       };
 
-      const handleCompleteOrder = async (purchasedIds) => {
-        setItems((prev) =>
-          prev.map((it) => (purchasedIds.includes(it.id) ? { ...it, status: 'sold_example' } : it))
-        );
-        setCart((prev) => prev.filter((c) => !purchasedIds.includes(c.id)));
-        setBuyNowItem(null);
-
-        if (window.supabaseClient && purchasedIds.length > 0) {
-          await window.supabaseClient
-            .from('items')
-            .update({ status: 'sold_example' })
-            .in('id', purchasedIds);
-        }
-      };
-
       const handleSaveItem = async (itemData) => {
         setItems((prev) => {
           const exists = prev.some((i) => i.id === itemData.id);
@@ -3450,7 +3688,8 @@
         if (!sb) throw new Error('The review service is unavailable.');
 
         if (decision === 'rejected') {
-          const { error } = await sb.from('seller_submissions').update({
+          const table = submission.source === 'seller_submissions' ? 'seller_submissions' : 'listings';
+          const { error } = await sb.from(table).update({
             status: 'rejected',
             reviewed_at: new Date().toISOString()
           }).eq('id', submission.id);
@@ -3490,8 +3729,9 @@
         const { error: publishError } = await sb.from('items').upsert(mapItemToDbRow(item));
         if (publishError) throw new Error(`Could not publish listing: ${publishError.message}`);
 
-        const { error: reviewError } = await sb.from('seller_submissions').update({
-          status: 'approved',
+        const reviewTable = submission.source === 'seller_submissions' ? 'seller_submissions' : 'listings';
+        const { error: reviewError } = await sb.from(reviewTable).update({
+          status: submission.source === 'seller_submissions' ? 'approved' : 'listed',
           reviewed_at: new Date().toISOString()
         }).eq('id', submission.id);
         if (reviewError) throw new Error(`Item was published, but its review status could not be updated: ${reviewError.message}`);
@@ -3513,6 +3753,11 @@
       const activeDetailItem = route.page === 'detail' ? items.find((i) => i.id === route.id) : null;
       const checkoutList = buyNowItem ? [buyNowItem] : cart;
       const openImageViewer = (src, alt) => setZoomedImage({ src, alt });
+      const whatsAppMessage = route.page === 'sell'
+        ? `Hi ${window.RELOVED_CONFIG.BRAND_NAME}! I need help submitting my item listing or checking shipping/commission details.`
+        : route.page === 'detail' && activeDetailItem
+          ? `Hi ${window.RELOVED_CONFIG.BRAND_NAME}! I'm interested in ${activeDetailItem.title} (${formatRM(activeDetailItem.price)}) Listing ${activeDetailItem.id}: ${window.location.href}. Could you share more details?`
+          : generalWhatsAppMessage;
 
       return (
         <div className="min-h-screen flex flex-col">
@@ -3554,7 +3799,6 @@
               <CheckoutView
                 checkoutItems={checkoutList}
                 navigate={navigate}
-                onCompleteOrder={handleCompleteOrder}
               />
             )}
             {route.page === 'admin' && (
@@ -3571,6 +3815,10 @@
           </div>
 
           <Footer navigate={navigate} />
+
+          {route.page !== 'admin' && (
+            <WhatsAppFloatingButton message={whatsAppMessage} page={route.page} />
+          )}
 
           <CartDrawer
             isOpen={cartOpen}

@@ -1,0 +1,7 @@
+const WHATSAPP_BUSINESS_NUMBER = "60124298917";
+const BRAND_NAME = "ReLoved";
+
+window.RELOVED_CONFIG = Object.freeze({
+  WHATSAPP_BUSINESS_NUMBER,
+  BRAND_NAME,
+});
