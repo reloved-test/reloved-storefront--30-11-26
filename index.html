@@ -1870,7 +1870,9 @@
             if (typeof submitError.context?.clone === 'function') {
               responseStatus = ` (HTTP ${submitError.context.status})`;
               const responseBody = await submitError.context.clone().json().catch(() => null);
-              responseError = responseBody?.error || responseBody?.message || '';
+              responseError = responseBody?.error
+                ? `${responseBody.error}${responseBody.errorCode ? ` (${responseBody.errorCode})` : ''}`
+                : responseBody?.message || '';
             }
             throw new Error(`Could not submit your listing${responseStatus}: ${responseError || submitError.message}`);
           }

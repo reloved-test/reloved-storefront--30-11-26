@@ -111,8 +111,11 @@ Deno.serve(async (request) => {
       status: "pending_review",
     });
     if (error) {
-      console.error("Listing submission failed:", error.message);
-      return jsonResponse({ error: "Could not save your listing. Please try again." }, 500);
+      console.error("Listing submission failed:", error.code, error.message);
+      return jsonResponse({
+        error: "Could not save your listing.",
+        errorCode: error.code || "unknown",
+      }, 500);
     }
 
     const notificationSent = await sendAdminNotification(listing, seller, shipping);
