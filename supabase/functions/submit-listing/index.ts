@@ -2,6 +2,49 @@ import { adminClient, handleOptions, jsonResponse, hashToken } from "../_shared/
 
 const weightTiers = new Set(["small", "medium", "large", "extra_large"]);
 const couriers = new Set(["auto", "J&T Express", "Pos Laju", "Ninja Van", "DHL eCommerce"]);
+const adminEmail = "justcuties.jc@gmail.com";
+
+async function sendAdminNotification(listing: Record<string, unknown>, seller: Record<string, unknown>, shipping: Record<string, unknown>) {
+  const apiKey = Deno.env.get("RESEND_API_KEY");
+  const fromEmail = Deno.env.get("RESEND_FROM_EMAIL");
+  if (!apiKey || !fromEmail) {
+    console.error("Admin listing notification is not configured.");
+    return false;
+  }
+
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [adminEmail],
+        subject: `New listing pending review: ${String(listing.title || "Untitled listing").slice(0, 120)}`,
+        text: [
+          "A new listing is waiting for review.",
+          `Item: ${String(listing.title || "")}`,
+          `Seller: ${String(seller.name || "")}`,
+          `Seller email: ${String(seller.email || "")}`,
+          `Seller phone: ${String(seller.phone || "")}`,
+          `Price: RM ${String(listing.price || "")}`,
+          `Seller location: ${String(listing.state || "")}, ${String(shipping.sellerCity || "")}`,
+          "Open the ReLoved admin page to review this listing.",
+        ].join("\n"),
+      }),
+    });
+    if (!response.ok) {
+      console.error("Admin listing notification failed:", response.status, await response.text());
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("Admin listing notification failed:", error instanceof Error ? error.message : "Unknown error");
+    return false;
+  }
+}
 
 Deno.serve(async (request) => {
   const options = handleOptions(request);
@@ -72,7 +115,8 @@ Deno.serve(async (request) => {
       return jsonResponse({ error: "Could not save your listing. Please try again." }, 500);
     }
 
-    return jsonResponse({ sellerToken });
+    const notificationSent = await sendAdminNotification(listing, seller, shipping);
+    return jsonResponse({ sellerToken, notificationSent });
   } catch (error) {
     console.error("Listing submission request failed:", error instanceof Error ? error.message : "Unknown error");
     return jsonResponse({ error: "Could not process this submission." }, 500);

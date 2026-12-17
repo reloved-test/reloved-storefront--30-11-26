@@ -178,6 +178,24 @@
       'Terengganu'
     ];
 
+    const MALAYSIAN_CITIES_BY_STATE = {
+      Johor: ['Batu Pahat', 'Iskandar Puteri', 'Johor Bahru', 'Kluang', 'Kota Tinggi', 'Kulai', 'Mersing', 'Muar', 'Pasir Gudang', 'Pontian', 'Segamat', 'Tangkak'],
+      Kedah: ['Alor Setar', 'Baling', 'Gurun', 'Jitra', 'Kulim', 'Kuah', 'Sik', 'Sungai Petani'],
+      Kelantan: ['Bachok', 'Gua Musang', 'Kota Bharu', 'Kuala Krai', 'Pasir Mas', 'Tanah Merah', 'Tumpat'],
+      'Kuala Lumpur': ['Kuala Lumpur'],
+      Labuan: ['Victoria'],
+      Melaka: ['Alor Gajah', 'Jasin', 'Melaka City'],
+      'Negeri Sembilan': ['Bahau', 'Nilai', 'Port Dickson', 'Seremban', 'Tampin'],
+      Pahang: ['Bentong', 'Jerantut', 'Kuantan', 'Kuala Lipis', 'Maran', 'Pekan', 'Raub', 'Tanah Rata', 'Temerloh'],
+      Penang: ['Balik Pulau', 'Bayan Lepas', 'Butterworth', 'Bukit Mertajam', 'George Town', 'Kepala Batas', 'Nibong Tebal'],
+      Perak: ['Batu Gajah', 'Ipoh', 'Kampar', 'Kuala Kangsar', 'Lumut', 'Sitiawan', 'Taiping', 'Tapah', 'Teluk Intan'],
+      Perlis: ['Arau', 'Kangar', 'Kuala Perlis', 'Padang Besar'],
+      Sabah: ['Beaufort', 'Keningau', 'Kota Kinabalu', 'Kudat', 'Lahad Datu', 'Papar', 'Ranau', 'Sandakan', 'Semporna', 'Tawau'],
+      Sarawak: ['Bintulu', 'Kapit', 'Kuching', 'Limbang', 'Miri', 'Mukah', 'Sarikei', 'Serian', 'Sibu', 'Sri Aman'],
+      Selangor: ['Ampang', 'Banting', 'Cyberjaya', 'Kajang', 'Klang', 'Kuala Selangor', 'Petaling Jaya', 'Rawang', 'Sepang', 'Shah Alam', 'Subang Jaya'],
+      Terengganu: ['Chukai', 'Dungun', 'Kuala Besut', 'Kuala Terengganu', 'Marang', 'Setiu']
+    };
+
     const MALAYSIAN_BANKS = [
       'Affin Bank',
       'Affin Islamic Bank',
@@ -1744,6 +1762,7 @@
       const [error, setError] = useState('');
       const [submitted, setSubmitted] = useState(false);
       const [sellerToken, setSellerToken] = useState('');
+      const [notificationSent, setNotificationSent] = useState(false);
       const commissionRate = commissionRateForPrice(form.price);
       const netPayout = Number(form.price || 0) * (1 - commissionRate);
       const postageEstimate = {
@@ -1842,10 +1861,16 @@
               imagePaths
             }
           });
-          if (submitError) throw new Error(`Could not submit your listing: ${submitError.message}`);
+          if (submitError) {
+            if (submitError.message?.includes('Failed to send a request to the Edge Function')) {
+              throw new Error('The listing service could not be reached. Your listing was not submitted. Please contact us so we can help.');
+            }
+            throw new Error(`Could not submit your listing: ${submitError.message}`);
+          }
           if (!result?.sellerToken) throw new Error('The submission service did not return your private seller link.');
 
           setSellerToken(result.sellerToken);
+          setNotificationSent(result.notificationSent === true);
           setSubmitted(true);
           setForm(emptyForm);
           setPhotos([]);
@@ -1899,6 +1924,11 @@
                   <h2 className="font-sans mt-5 text-xl sm:text-2xl font-semibold text-charcoal">Thank you for sharing</h2>
                   <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-charcoalMuted">
                     Your listing is with our team for review. It won't appear in the shop unless it is approved.
+                  </p>
+                  <p className={`mx-auto mt-2 max-w-md text-sm ${notificationSent ? 'text-sageDark' : 'text-red-700'}`}>
+                    {notificationSent
+                      ? 'The admin team has been notified by email.'
+                      : 'Your listing was saved, but the admin email notification could not be sent.'}
                   </p>
                   {sellerToken && (
                     <a
@@ -1975,11 +2005,6 @@
                             {CONDITION_GRADES.map((condition) => <option key={condition}>{condition}</option>)}
                           </select>
                         </label>
-                        <label className="text-xs font-semibold text-charcoal">Your state
-                          <select value={form.state} onChange={(event) => setForm({ ...form, state: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline bg-white px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage">
-                            {MALAYSIAN_STATES.map((state) => <option key={state}>{state}</option>)}
-                          </select>
-                        </label>
                         <label className="text-xs font-semibold text-charcoal">Estimated age
                           <input maxLength={60} value={form.estimatedAge} onChange={(event) => setForm({ ...form, estimatedAge: event.target.value })} placeholder="e.g. 6 months" className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
                         </label>
@@ -2016,11 +2041,19 @@
                     <fieldset className="space-y-4 border-t border-hairline pt-5">
                       <legend className="text-sm font-semibold text-charcoal">Shipping details</legend>
                       <div className="grid gap-4 sm:grid-cols-2">
+                        <label className="text-xs font-semibold text-charcoal">Seller state *
+                          <select required value={form.state} onChange={(event) => setForm({ ...form, state: event.target.value, sellerCity: '' })} className="mt-1.5 w-full rounded-xl border border-hairline bg-white px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage">
+                            {MALAYSIAN_STATES.map((state) => <option key={state} value={state}>{state}</option>)}
+                          </select>
+                        </label>
                         <label className="text-xs font-semibold text-charcoal sm:col-span-2">Seller street address *
                           <input required maxLength={240} value={form.sellerAddress} onChange={(event) => setForm({ ...form, sellerAddress: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
                         </label>
                         <label className="text-xs font-semibold text-charcoal">Seller city *
-                          <input required maxLength={100} value={form.sellerCity} onChange={(event) => setForm({ ...form, sellerCity: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
+                          <select required value={form.sellerCity} onChange={(event) => setForm({ ...form, sellerCity: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline bg-white px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage">
+                            <option value="">Select a city</option>
+                            {(MALAYSIAN_CITIES_BY_STATE[form.state] || []).map((city) => <option key={city} value={city}>{city}</option>)}
+                          </select>
                         </label>
                         <label className="text-xs font-semibold text-charcoal">Seller postcode *
                           <input required inputMode="numeric" maxLength={5} value={form.sellerPostcode} onChange={(event) => setForm({ ...form, sellerPostcode: event.target.value.replace(/\D/g, '') })} placeholder="e.g. 47500" className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
