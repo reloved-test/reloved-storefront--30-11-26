@@ -1865,7 +1865,14 @@
             if (submitError.message?.includes('Failed to send a request to the Edge Function')) {
               throw new Error('The listing service could not be reached. Your listing was not submitted. Please contact us so we can help.');
             }
-            throw new Error(`Could not submit your listing: ${submitError.message}`);
+            let responseError = '';
+            let responseStatus = '';
+            if (typeof submitError.context?.clone === 'function') {
+              responseStatus = ` (HTTP ${submitError.context.status})`;
+              const responseBody = await submitError.context.clone().json().catch(() => null);
+              responseError = responseBody?.error || responseBody?.message || '';
+            }
+            throw new Error(`Could not submit your listing${responseStatus}: ${responseError || submitError.message}`);
           }
           if (!result?.sellerToken) throw new Error('The submission service did not return your private seller link.');
 
