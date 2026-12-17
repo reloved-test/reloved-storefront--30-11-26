@@ -1,6 +1,8 @@
 import { adminClient, handleOptions, hashToken, jsonResponse } from "../_shared/http.ts";
 import { declaredWeight, easyParcelRequest, easyParcelStateCode } from "../_shared/easyparcel.ts";
 
+type DropoffPoint = { id: string; name: string; address: string; label: string };
+
 function splitAddress(address: string) {
   const characters = [...address.trim()];
   const chunks = Array.from({ length: Math.ceil(characters.length / 35) }, (_, index) =>
@@ -18,8 +20,54 @@ function parcelResult(response: Record<string, unknown>) {
   return result;
 }
 
+async function getDropoffPoints(
+  listing: Record<string, any>,
+  order: Record<string, any>,
+): Promise<DropoffPoint[]> {
+  if (!order.courier_service_id) throw new Error("The selected EasyParcel courier service is missing.");
+  const response = await easyParcelRequest("EPRateCheckingBulk", [{
+    pick_code: listing.seller_postcode,
+    pick_state: easyParcelStateCode(listing.seller_state),
+    pick_country: "MY",
+    send_code: order.delivery_postcode,
+    send_state: easyParcelStateCode(order.delivery_state),
+    send_country: "MY",
+    weight: String(declaredWeight(listing.weight_tier)),
+    width: "0",
+    length: "0",
+    height: "0",
+    parcel_value: String(order.item_price),
+  }]);
+  const result = Array.isArray(response.result) ? response.result[0] as Record<string, any> : null;
+  const rate = Array.isArray(result?.rates)
+    ? result.rates.find((candidate: Record<string, any>) => candidate.service_id === order.courier_service_id)
+    : null;
+  if (!rate) throw new Error("The selected courier service is no longer available for this route.");
+  return (Array.isArray(rate.dropoff_point) ? rate.dropoff_point : [])
+    .filter((point: Record<string, unknown>): point is Record<string, unknown> & { point_id: string } =>
+      typeof point.point_id === "string" && Boolean(point.point_id))
+    .map((point: Record<string, unknown>) => {
+      const address = [
+        point.point_addr1,
+        point.point_addr2,
+        point.point_addr3,
+        point.point_addr4,
+        point.point_postcode,
+        point.point_city,
+        point.point_state,
+      ].filter((part) => typeof part === "string" && part.trim()).join(", ");
+      return {
+        id: point.point_id,
+        name: typeof point.point_name === "string" ? point.point_name : "Courier drop-off point",
+        address,
+        label: [typeof point.point_name === "string" ? point.point_name : "", address].filter(Boolean).join(" · "),
+      };
+    });
+}
+
 async function bookWaybill(client: ReturnType<typeof adminClient>, listing: Record<string, any>, order: Record<string, any>) {
   if (!order.courier_service_id) throw new Error("The selected EasyParcel courier service is missing.");
+  if (!order.dropoff_point_id) throw new Error("Choose a courier drop-off point before generating the waybill.");
   let easyParcelOrderNumber = order.easyparcel_order_id;
   if (!easyParcelOrderNumber) {
     const [pick1, pick2, pick3, pick4] = splitAddress(listing.pickup_address);
@@ -35,7 +83,7 @@ async function bookWaybill(client: ReturnType<typeof adminClient>, listing: Reco
       content: `${listing.brand} ${listing.title}`.slice(0, 35),
       value: String(order.item_price),
       service_id: order.courier_service_id,
-      pick_point: "",
+      pick_point: order.dropoff_point_id,
       pick_name: listing.seller_name.slice(0, 35),
       pick_contact: listing.seller_phone.slice(0, 16),
       pick_mobile: listing.seller_phone.slice(0, 16),
@@ -120,7 +168,7 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
 
   try {
-    const { action, token } = await request.json();
+    const { action, token, pointId } = await request.json();
     if (typeof token !== "string" || token.length > 100) {
       return jsonResponse({ error: "This seller link is invalid or expired." }, 400);
     }
@@ -136,12 +184,50 @@ Deno.serve(async (request) => {
 
     const { data: order, error: orderError } = await client
       .from("orders")
-      .select("id,order_ref,status,tracking_number,tracking_url,tracking_status,awb_pdf_url,delivered_at,completed_at,item_price,commission_fee,shipping_payer,shipping_fee,actual_postage,courier_weight_adjustment,final_payout,created_at,easyparcel_order_id,courier_service_id,courier_name,buyer_name,buyer_email,buyer_phone,address_line_1,address_line_2,delivery_city,delivery_postcode,delivery_state")
+      .select("id,order_ref,status,tracking_number,tracking_url,tracking_status,awb_pdf_url,delivered_at,completed_at,item_price,commission_fee,shipping_payer,shipping_fee,actual_postage,courier_weight_adjustment,final_payout,created_at,easyparcel_order_id,courier_service_id,courier_name,dropoff_point_id,dropoff_point_name,dropoff_point_address,buyer_name,buyer_email,buyer_phone,address_line_1,address_line_2,delivery_city,delivery_postcode,delivery_state")
       .eq("listing_id", listing.id)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
     if (orderError) throw orderError;
+
+    if (action === "dropoff-points" || action === "select-dropoff-point") {
+      if (!order || order.status !== "paid_held") {
+        return jsonResponse({ error: "A paid order ready to ship was not found." }, 409);
+      }
+      let points: DropoffPoint[];
+      try {
+        points = await getDropoffPoints(listing, order);
+      } catch (error) {
+        console.error("EasyParcel drop-off point lookup failed:", error instanceof Error ? error.message : "Unknown error");
+        const message = error instanceof Error ? error.message : "Could not retrieve drop-off points.";
+        return jsonResponse({ error: message }, message.includes("not configured") ? 503 : 502);
+      }
+      if (action === "dropoff-points") {
+        return jsonResponse({ points, selectedPointId: order.dropoff_point_id });
+      }
+      if (typeof pointId !== "string" || !pointId) {
+        return jsonResponse({ error: "Choose an available courier drop-off point." }, 400);
+      }
+      const selectedPoint = points.find((point) => point.id === pointId);
+      if (!selectedPoint) {
+        return jsonResponse({ error: "That drop-off point is no longer available. Please choose another." }, 400);
+      }
+      const { data: updatedOrder, error: updateError } = await client
+        .from("orders")
+        .update({
+          dropoff_point_id: selectedPoint.id,
+          dropoff_point_name: selectedPoint.name,
+          dropoff_point_address: selectedPoint.address,
+        })
+        .eq("id", order.id)
+        .eq("status", "paid_held")
+        .select("dropoff_point_id,dropoff_point_name,dropoff_point_address")
+        .maybeSingle();
+      if (updateError) throw updateError;
+      if (!updatedOrder) return jsonResponse({ error: "The order changed before the drop-off point could be saved." }, 409);
+      return jsonResponse({ selectedPoint: updatedOrder });
+    }
 
     if (action === "generate-waybill") {
       if (!order || !["paid_held", "shipped"].includes(order.status)) {
@@ -191,6 +277,9 @@ Deno.serve(async (request) => {
       courier_weight_adjustment: order.courier_weight_adjustment,
       final_payout: order.final_payout,
       created_at: order.created_at,
+      dropoff_point_id: order.dropoff_point_id,
+      dropoff_point_name: order.dropoff_point_name,
+      dropoff_point_address: order.dropoff_point_address,
     };
     return jsonResponse({ listing: safeListing, order: safeOrder });
   } catch (error) {

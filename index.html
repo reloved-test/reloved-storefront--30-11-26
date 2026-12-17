@@ -178,6 +178,59 @@
       'Terengganu'
     ];
 
+    const MALAYSIAN_BANKS = [
+      'Affin Bank',
+      'Affin Islamic Bank',
+      'Agrobank',
+      'Al Rajhi Bank',
+      'Alliance Bank Malaysia',
+      'Alliance Islamic Bank',
+      'AmBank',
+      'AmBank Islamic',
+      'AEON Bank',
+      'Bank Islam Malaysia',
+      'Bank Muamalat Malaysia',
+      'Bank of America Malaysia',
+      'Bank of China (Malaysia)',
+      'Bank Rakyat',
+      'Bank Simpanan Nasional (BSN)',
+      'Bangkok Bank',
+      'BNP Paribas Malaysia',
+      'Boost Bank',
+      'CIMB Bank',
+      'CIMB Islamic',
+      'China Construction Bank (Malaysia)',
+      'Citibank Malaysia',
+      'Deutsche Bank Malaysia',
+      'GXBank',
+      'Hong Leong Bank',
+      'Hong Leong Islamic Bank',
+      'HSBC Amanah',
+      'HSBC Bank Malaysia',
+      'India International Bank (Malaysia)',
+      'Industrial and Commercial Bank of China (Malaysia)',
+      'J.P. Morgan Chase Bank Malaysia',
+      'KAF Digital Bank',
+      'Kuwait Finance House (Malaysia)',
+      'Maybank',
+      'Maybank Islamic',
+      'MBSB Bank',
+      'Mizuho Bank (Malaysia)',
+      'MUFG Bank (Malaysia)',
+      'OCBC Al-Amin Bank',
+      'OCBC Bank (Malaysia)',
+      'Public Bank',
+      'Public Islamic Bank',
+      'RHB Bank',
+      'RHB Islamic Bank',
+      'Ryt Bank',
+      'Standard Chartered Bank Malaysia',
+      'Standard Chartered Saadiq',
+      'Sumitomo Mitsui Banking Corporation Malaysia',
+      'The Bank of Nova Scotia Berhad (Scotiabank)',
+      'United Overseas Bank (Malaysia)'
+    ];
+
     const IMAGE_SLOT_LABELS = [
       'Front View',
       'Back View',
@@ -1667,9 +1720,9 @@
         category: CATEGORIES[1],
         condition: CONDITION_GRADES[1],
         state: MALAYSIAN_STATES[14],
-        pickupAddress: '',
-        pickupCity: '',
-        pickupPostcode: '',
+        sellerAddress: '',
+        sellerCity: '',
+        sellerPostcode: '',
         weightTier: 'small',
         preferredCourier: 'auto',
         shippingPayer: 'buyer',
@@ -1716,8 +1769,8 @@
           setError('Asking price must be between RM 100 and RM 1,000.');
           return;
         }
-        if (!/^\d{5}$/.test(form.pickupPostcode)) {
-          setError('Enter a valid 5-digit pickup postcode.');
+        if (!/^\d{5}$/.test(form.sellerPostcode)) {
+          setError('Enter a valid 5-digit seller postcode.');
           return;
         }
         if (!form.shippingWeightAgreed) {
@@ -1777,9 +1830,9 @@
               },
               listing,
               shipping: {
-                pickupAddress: form.pickupAddress.trim(),
-                pickupCity: form.pickupCity.trim(),
-                pickupPostcode: form.pickupPostcode,
+                sellerAddress: form.sellerAddress.trim(),
+                sellerCity: form.sellerCity.trim(),
+                sellerPostcode: form.sellerPostcode,
                 weightTier: form.weightTier,
                 preferredCourier: form.preferredCourier,
                 payer: form.shippingPayer,
@@ -1886,7 +1939,10 @@
                       <legend className="text-sm font-semibold text-charcoal">DuitNow / FPX payout details</legend>
                       <div className="grid gap-4 sm:grid-cols-2">
                         <label className="text-xs font-semibold text-charcoal">Bank name *
-                          <input required maxLength={100} value={form.bankName} onChange={(event) => setForm({ ...form, bankName: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
+                          <select required value={form.bankName} onChange={(event) => setForm({ ...form, bankName: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline bg-white px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage">
+                            <option value="">Select your bank</option>
+                            {MALAYSIAN_BANKS.map((bank) => <option key={bank} value={bank}>{bank}</option>)}
+                          </select>
                         </label>
                         <label className="text-xs font-semibold text-charcoal">Account holder name *
                           <input required maxLength={150} value={form.bankAccountHolder} onChange={(event) => setForm({ ...form, bankAccountHolder: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
@@ -1960,14 +2016,14 @@
                     <fieldset className="space-y-4 border-t border-hairline pt-5">
                       <legend className="text-sm font-semibold text-charcoal">Shipping details</legend>
                       <div className="grid gap-4 sm:grid-cols-2">
-                        <label className="text-xs font-semibold text-charcoal sm:col-span-2">Pickup street address *
-                          <input required maxLength={240} value={form.pickupAddress} onChange={(event) => setForm({ ...form, pickupAddress: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
+                        <label className="text-xs font-semibold text-charcoal sm:col-span-2">Seller street address *
+                          <input required maxLength={240} value={form.sellerAddress} onChange={(event) => setForm({ ...form, sellerAddress: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
                         </label>
-                        <label className="text-xs font-semibold text-charcoal">Pickup city *
-                          <input required maxLength={100} value={form.pickupCity} onChange={(event) => setForm({ ...form, pickupCity: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
+                        <label className="text-xs font-semibold text-charcoal">Seller city *
+                          <input required maxLength={100} value={form.sellerCity} onChange={(event) => setForm({ ...form, sellerCity: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
                         </label>
-                        <label className="text-xs font-semibold text-charcoal">Pickup postcode *
-                          <input required inputMode="numeric" maxLength={5} value={form.pickupPostcode} onChange={(event) => setForm({ ...form, pickupPostcode: event.target.value.replace(/\D/g, '') })} placeholder="e.g. 47500" className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
+                        <label className="text-xs font-semibold text-charcoal">Seller postcode *
+                          <input required inputMode="numeric" maxLength={5} value={form.sellerPostcode} onChange={(event) => setForm({ ...form, sellerPostcode: event.target.value.replace(/\D/g, '') })} placeholder="e.g. 47500" className="mt-1.5 w-full rounded-xl border border-hairline px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage" />
                         </label>
                         <label className="text-xs font-semibold text-charcoal">Parcel weight tier *
                           <select required value={form.weightTier} onChange={(event) => setForm({ ...form, weightTier: event.target.value })} className="mt-1.5 w-full rounded-xl border border-hairline bg-white px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:border-sage">
@@ -1990,6 +2046,9 @@
                           </select>
                         </label>
                       </div>
+                      <p className="text-xs text-charcoalMuted">
+                        After an item sells, you can choose an available courier drop-off point from your private seller status link.
+                      </p>
                       {form.shippingPayer === 'seller' && (
                         <label className="flex items-start gap-2 text-xs text-charcoalMuted">
                           <input type="checkbox" checked={form.eastMalaysiaSurcharge} onChange={(event) => setForm({ ...form, eastMalaysiaSurcharge: event.target.checked })} className="mt-0.5 accent-[#687A6F]" />
@@ -2697,7 +2756,7 @@
                         <p className="mt-3 text-sm leading-relaxed text-charcoalMuted">{submission.listing.flawDisclosure}</p>
                         {submission.weight_tier && (
                           <p className="mt-2 text-xs text-charcoalMuted">
-                            {submission.weight_tier.replace('_', ' ')} · {submission.preferred_courier === 'auto' ? 'cheapest available courier' : submission.preferred_courier} · {submission.shipping_payer === 'seller' ? 'seller pays postage' : 'buyer pays postage'} · pickup {submission.seller_postcode}
+                            {submission.weight_tier.replace('_', ' ')} · {submission.preferred_courier === 'auto' ? 'cheapest available courier' : submission.preferred_courier} · {submission.shipping_payer === 'seller' ? 'seller pays postage' : 'buyer pays postage'} · seller postcode {submission.seller_postcode}
                           </p>
                         )}
                         <div className="mt-4 rounded-lg bg-linen px-4 py-3 text-sm">

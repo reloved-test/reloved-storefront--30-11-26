@@ -65,6 +65,9 @@ create table if not exists public.orders (
   weight_tier text not null check (weight_tier in ('small', 'medium', 'large', 'extra_large')),
   courier_service_id text,
   courier_name text,
+  dropoff_point_id text,
+  dropoff_point_name text,
+  dropoff_point_address text,
   shipping_fee numeric(10,2) not null default 0 check (shipping_fee >= 0),
   total_paid numeric(10,2) not null check (total_paid >= 0),
   payment_provider text not null,
@@ -112,6 +115,11 @@ create table if not exists public.orders (
   end),
   check (total_paid = item_price + shipping_fee)
 );
+
+alter table public.orders
+  add column if not exists dropoff_point_id text,
+  add column if not exists dropoff_point_name text,
+  add column if not exists dropoff_point_address text;
 
 create index if not exists listings_status_created_at_idx
   on public.listings (status, created_at);

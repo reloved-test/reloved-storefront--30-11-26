@@ -21,9 +21,9 @@ Deno.serve(async (request) => {
       typeof seller.bankAccountHolder !== "string" || !seller.bankAccountHolder.trim() ||
       typeof seller.bankAccountNumber !== "string" || !seller.bankAccountNumber.trim() ||
       !Number.isFinite(price) || price < 100 || price > 1000 ||
-      typeof shipping.pickupAddress !== "string" || !shipping.pickupAddress.trim() ||
-      typeof shipping.pickupCity !== "string" || !shipping.pickupCity.trim() ||
-      typeof shipping.pickupPostcode !== "string" || !/^\d{5}$/.test(shipping.pickupPostcode) ||
+      typeof shipping.sellerAddress !== "string" || !shipping.sellerAddress.trim() ||
+      typeof shipping.sellerCity !== "string" || !shipping.sellerCity.trim() ||
+      typeof shipping.sellerPostcode !== "string" || !/^\d{5}$/.test(shipping.sellerPostcode) ||
       !weightTiers.has(shipping.weightTier) ||
       !couriers.has(shipping.preferredCourier) ||
       !["buyer", "seller"].includes(shipping.payer) ||
@@ -46,9 +46,9 @@ Deno.serve(async (request) => {
       category: listing.category,
       condition: listing.condition,
       seller_state: listing.state,
-      pickup_address: shipping.pickupAddress.trim(),
-      pickup_city: shipping.pickupCity.trim(),
-      seller_postcode: shipping.pickupPostcode,
+      pickup_address: shipping.sellerAddress.trim(),
+      pickup_city: shipping.sellerCity.trim(),
+      seller_postcode: shipping.sellerPostcode,
       brand: listing.brand,
       model: listing.model || "",
       title: listing.title,

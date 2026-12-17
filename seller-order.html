@@ -35,6 +35,7 @@
       <p id="status">Loading your private listing…</p>
       <div id="listing"></div>
       <div id="order"></div>
+      <div id="dropoff"></div>
       <p id="error" role="alert"></p>
       <button id="waybill" hidden>Confirm &amp; Generate Waybill</button>
       <p id="awb"></p>
@@ -55,6 +56,7 @@
     const statusEl = document.querySelector('#status');
     const listingEl = document.querySelector('#listing');
     const orderEl = document.querySelector('#order');
+    const dropoffEl = document.querySelector('#dropoff');
     const errorEl = document.querySelector('#error');
     const waybillButton = document.querySelector('#waybill');
     const awbEl = document.querySelector('#awb');
@@ -81,11 +83,11 @@
       }, { threshold: 0.1 })
       : null;
 
-    async function call(action) {
+    async function call(action, details = {}) {
       const response = await fetch(`${SUPABASE_URL}/functions/v1/seller-order`, {
         method: 'POST',
         headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, token })
+        body: JSON.stringify({ ...details, action, token })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not load your order.');
@@ -106,12 +108,14 @@
     async function load() {
       if (!token) throw new Error('This private seller link is missing its token.');
       const { listing, order } = await call('status');
+      errorEl.textContent = '';
       setWhatsAppMessage(sellerHelpMessage);
       statusEl.textContent = `Listing status: ${listing.status.replaceAll('_', ' ')}`;
       const itemName = document.createElement('h2');
       itemName.textContent = `${listing.brand} ${listing.title}`;
       listingEl.replaceChildren(itemName, row('Asking price', money(listing.price)));
       orderEl.replaceChildren();
+      dropoffEl.replaceChildren();
       waybillButton.hidden = true;
       if (overlapObserver) overlapObserver.unobserve(waybillButton);
       whatsappButton.hidden = false;
@@ -133,8 +137,63 @@
       orderEl.append(orderHelpLink(order.order_ref));
       setWhatsAppMessage(`Hi ${window.RELOVED_CONFIG.BRAND_NAME}! I need help with Order #${order.order_ref} (Seller).`);
       if (order.status === 'paid_held') {
-        waybillButton.hidden = false;
-        if (overlapObserver) overlapObserver.observe(waybillButton);
+        try {
+          const { points, selectedPointId } = await call('dropoff-points');
+          const heading = document.createElement('h2');
+          heading.textContent = 'Choose a courier drop-off point';
+          const description = document.createElement('p');
+          description.className = 'muted';
+          description.textContent = 'Select the location where you will drop off this parcel.';
+          const select = document.createElement('select');
+          select.required = true;
+          select.setAttribute('aria-label', 'Courier drop-off point');
+          select.style.cssText = 'display:block;width:100%;margin:12px 0;padding:12px;border:1px solid #d8d8d0;border-radius:10px;background:white;';
+          const placeholder = document.createElement('option');
+          placeholder.value = '';
+          placeholder.textContent = 'Select a drop-off point';
+          select.append(placeholder);
+          (points || []).forEach((point) => {
+            const option = document.createElement('option');
+            option.value = point.id;
+            option.textContent = point.label;
+            select.append(option);
+          });
+          const hasSelectedPoint = points?.some((point) => point.id === selectedPointId);
+          const savedPointId = hasSelectedPoint ? selectedPointId : '';
+          select.value = savedPointId;
+          const saveButton = document.createElement('button');
+          saveButton.type = 'button';
+          saveButton.textContent = 'Save drop-off point';
+          saveButton.disabled = !points?.length || !select.value;
+          select.addEventListener('change', () => {
+            saveButton.disabled = !select.value || select.value === savedPointId;
+            waybillButton.hidden = !savedPointId || select.value !== savedPointId;
+          });
+          saveButton.addEventListener('click', async () => {
+            saveButton.disabled = true;
+            errorEl.textContent = '';
+            try {
+              await call('select-dropoff-point', { pointId: select.value });
+              await load();
+            } catch (error) {
+              errorEl.textContent = error.message;
+            } finally {
+              saveButton.disabled = !points?.length;
+            }
+          });
+          const unavailable = document.createElement('p');
+          unavailable.className = 'muted';
+          unavailable.textContent = points?.length
+            ? ''
+            : 'No drop-off points are available for this courier and delivery route. Please contact support.';
+          dropoffEl.append(heading, description, select, saveButton);
+          if (!points?.length) dropoffEl.append(unavailable);
+          waybillButton.hidden = !savedPointId;
+          if (!waybillButton.hidden && overlapObserver) overlapObserver.observe(waybillButton);
+        } catch (error) {
+          errorEl.textContent = error.message;
+          waybillButton.hidden = true;
+        }
       }
       if (order.awb_pdf_url) {
         const link = document.createElement('a');

@@ -25,11 +25,6 @@ Deno.serve(async (request) => {
     if (error) throw error;
     if (!listing) return jsonResponse({ error: "This item is no longer available." }, 404);
 
-    if (listing.shipping_payer === "seller") {
-      const fee = listing.east_malaysia_surcharge && isEastMalaysia(deliveryState) ? 12 : 0;
-      return jsonResponse({ shippingFee: fee, options: [], courierName: null, serviceId: null });
-    }
-
     const response = await easyParcelRequest("EPRateCheckingBulk", [{
       pick_code: listing.seller_postcode,
       pick_state: easyParcelStateCode(listing.seller_state),
@@ -49,6 +44,7 @@ Deno.serve(async (request) => {
     }
     const options = result.rates
       .filter((rate: Record<string, unknown>) => {
+        if (!Array.isArray(rate.dropoff_point) || rate.dropoff_point.length === 0) return false;
         if (listing.preferred_courier === "auto") return true;
         const courier = String(rate.courier_name || "").toLowerCase();
         const preferred = String(listing.preferred_courier).toLowerCase();
@@ -64,11 +60,12 @@ Deno.serve(async (request) => {
       .filter((rate: { serviceId: string; price: number }) => rate.serviceId && Number.isFinite(rate.price) && rate.price >= 0)
       .sort((left: { price: number }, right: { price: number }) => left.price - right.price);
     if (options.length === 0) {
-      return jsonResponse({ error: "No rate is available for the preferred courier on this route." }, 422);
+      return jsonResponse({ error: "No courier drop-off service is available for the preferred courier on this route." }, 422);
     }
     const selected = options[0];
+    const sellerShippingFee = listing.east_malaysia_surcharge && isEastMalaysia(deliveryState) ? 12 : 0;
     return jsonResponse({
-      shippingFee: selected.price,
+      shippingFee: listing.shipping_payer === "seller" ? sellerShippingFee : selected.price,
       courierName: selected.courierName,
       serviceId: selected.serviceId,
       options,
