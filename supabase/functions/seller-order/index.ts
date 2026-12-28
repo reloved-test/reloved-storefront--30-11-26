@@ -182,14 +182,23 @@ Deno.serve(async (request) => {
     if (error) throw error;
     if (!listing) return jsonResponse({ error: "This seller link is invalid or expired." }, 404);
 
-    const { data: order, error: orderError } = await client
-      .from("orders")
-      .select("id,order_ref,status,tracking_number,tracking_url,tracking_status,awb_pdf_url,delivered_at,completed_at,item_price,commission_fee,shipping_payer,shipping_fee,actual_postage,courier_weight_adjustment,final_payout,created_at,easyparcel_order_id,courier_service_id,courier_name,dropoff_point_id,dropoff_point_name,dropoff_point_address,buyer_name,buyer_email,buyer_phone,address_line_1,address_line_2,delivery_city,delivery_postcode,delivery_state")
-      .eq("listing_id", listing.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (orderError) throw orderError;
+    const statusOrderFields = "id,order_ref,status,tracking_number,tracking_url,tracking_status,awb_pdf_url,delivered_at,completed_at,item_price,commission_fee,shipping_payer,shipping_fee,actual_postage,courier_weight_adjustment,final_payout,created_at";
+    const bookingOrderFields = "id,order_ref,status,tracking_number,tracking_url,tracking_status,awb_pdf_url,delivered_at,completed_at,item_price,commission_fee,shipping_payer,shipping_fee,actual_postage,courier_weight_adjustment,final_payout,created_at,easyparcel_order_id,courier_service_id,courier_name,dropoff_point_id,dropoff_point_name,dropoff_point_address,buyer_name,buyer_email,buyer_phone,address_line_1,address_line_2,delivery_city,delivery_postcode,delivery_state";
+    const orderFields = ["dropoff-points", "select-dropoff-point", "generate-waybill"].includes(action)
+      ? bookingOrderFields
+      : statusOrderFields;
+    let order: Record<string, any> | null = null;
+    if (listing.status === "sold" || action !== "status") {
+      const { data: orderData, error: orderError } = await client
+        .from("orders")
+        .select(orderFields)
+        .eq("listing_id", listing.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (orderError) throw orderError;
+      order = orderData;
+    }
 
     if (action === "dropoff-points" || action === "select-dropoff-point") {
       if (!order || order.status !== "paid_held") {
