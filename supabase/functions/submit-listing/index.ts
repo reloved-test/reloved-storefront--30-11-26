@@ -46,6 +46,52 @@ async function sendAdminNotification(listing: Record<string, unknown>, seller: R
   }
 }
 
+async function sendSellerStatusLink(seller: Record<string, unknown>, listing: Record<string, unknown>, sellerToken: string) {
+  const apiKey = Deno.env.get("RESEND_API_KEY");
+  const fromEmail = Deno.env.get("RESEND_FROM_EMAIL");
+  const storefrontUrl = Deno.env.get("STOREFRONT_URL");
+  if (!apiKey || !fromEmail || !storefrontUrl) {
+    console.error("Seller status email is not configured.");
+    return false;
+  }
+
+  try {
+    const statusUrl = new URL("seller-order.html", storefrontUrl);
+    if (statusUrl.protocol !== "https:") throw new Error("STOREFRONT_URL must use HTTPS.");
+    statusUrl.searchParams.set("token", sellerToken);
+
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [String(seller.email)],
+        subject: `Your ReLoved listing status link: ${String(listing.title || "Your listing").slice(0, 100)}`,
+        text: [
+          `Hi ${String(seller.name || "there")},`,
+          "",
+          `Thank you for submitting "${String(listing.title || "your item")}" to ReLoved.`,
+          "You can check your listing status anytime using your private link:",
+          statusUrl.toString(),
+          "",
+          "Keep this link private. Anyone with it can view your listing status.",
+        ].join("\n"),
+      }),
+    });
+    if (!response.ok) {
+      console.error("Seller status email failed:", response.status, await response.text());
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("Seller status email failed:", error instanceof Error ? error.message : "Unknown error");
+    return false;
+  }
+}
+
 Deno.serve(async (request) => {
   const options = handleOptions(request);
   if (options) return options;
@@ -119,7 +165,8 @@ Deno.serve(async (request) => {
     }
 
     const notificationSent = await sendAdminNotification(listing, seller, shipping);
-    return jsonResponse({ sellerToken, notificationSent });
+    const sellerStatusEmailSent = await sendSellerStatusLink(seller, listing, sellerToken);
+    return jsonResponse({ sellerToken, notificationSent, sellerStatusEmailSent });
   } catch (error) {
     console.error("Listing submission request failed:", error instanceof Error ? error.message : "Unknown error");
     return jsonResponse({ error: "Could not process this submission." }, 500);

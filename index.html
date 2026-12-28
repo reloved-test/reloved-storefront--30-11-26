@@ -1763,6 +1763,7 @@
       const [submitted, setSubmitted] = useState(false);
       const [sellerToken, setSellerToken] = useState('');
       const [notificationSent, setNotificationSent] = useState(false);
+      const [sellerStatusEmailSent, setSellerStatusEmailSent] = useState(false);
       const commissionRate = commissionRateForPrice(form.price);
       const netPayout = Number(form.price || 0) * (1 - commissionRate);
       const postageEstimate = {
@@ -1880,6 +1881,7 @@
 
           setSellerToken(result.sellerToken);
           setNotificationSent(result.notificationSent === true);
+          setSellerStatusEmailSent(result.sellerStatusEmailSent === true);
           setSubmitted(true);
           setForm(emptyForm);
           setPhotos([]);
@@ -1938,6 +1940,11 @@
                     {notificationSent
                       ? 'The admin team has been notified by email.'
                       : 'Your listing was saved, but the admin email notification could not be sent.'}
+                  </p>
+                  <p className={`mx-auto mt-2 max-w-md text-sm ${sellerStatusEmailSent ? 'text-sageDark' : 'text-red-700'}`}>
+                    {sellerStatusEmailSent
+                      ? 'We emailed your private seller status link so you can check your listing anytime.'
+                      : 'We could not email your seller status link. Save the private link below to check your listing later.'}
                   </p>
                   {sellerToken && (
                     <a
